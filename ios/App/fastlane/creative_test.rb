@@ -130,6 +130,12 @@ class CreativeTest < Minitest::Test
     assert_equal 'old', placed[2].dig('data', 'relationships', 'image', 'data', 'id')
   end
 
+  def test_targets_the_named_version
+    fake = FakeAsc.new
+    upload_creative!('app', [HEADER], req: fake.method(:req), put: fake.method(:put), read: ->(_) { '0123456789' }, wait: ->(_) {}, version: '1.7')
+    assert fake.calls.any? { |m, p, _| m == 'GET' && p.include?('filter[versionString]=1.7') }
+  end
+
   def test_never_submits_for_review
     fake = FakeAsc.new
     run_upload(fake)

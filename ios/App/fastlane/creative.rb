@@ -40,9 +40,11 @@ def ok!(code, body, what)
 end
 
 # req: (method, path, json_body_or_nil) → [code, parsed]; put: (op, bytes); read: path → bytes; wait: seconds.
-def upload_creative!(app_id, assets, req:, put:, read:, wait:, log: [])
+def upload_creative!(app_id, assets, req:, put:, read:, wait:, log: [], version: nil)
   lib = ok!(*req.call('GET', "/v1/apps/#{app_id}/assetLibrary"), 'asset library').dig('data', 'id')
-  v = ok!(*req.call('GET', "/v1/apps/#{app_id}/appStoreVersions?limit=1"), 'versions')['data'].first
+  q = version ? "filter[versionString]=#{version}&filter[platform]=IOS" : 'limit=1'
+  v = ok!(*req.call('GET', "/v1/apps/#{app_id}/appStoreVersions?#{q}"), 'versions')['data'].first
+  raise "no version #{version}" unless v
   log << "version #{v.dig('attributes', 'versionString')} #{v.dig('attributes', 'appStoreState')}"
   locs = ok!(*req.call('GET', "/v1/appStoreVersions/#{v['id']}/appStoreVersionLocalizations"), 'localizations')['data']
   library = ok!(*req.call('GET', "/v1/appAssetLibraries/#{lib}/images?limit=200"), 'library images')['data']
@@ -102,12 +104,12 @@ def creative_put(op, bytes)
   raise "upload slice #{op['offset']}: HTTP #{res.code}" unless res.code.start_with?('2')
 end
 
-def creative!(env, app_id, dir)
+def creative!(env, app_id, dir, version: nil)
   assets = [
     { type: 'PRODUCT_PAGE_HEADER_ASSET', name: 'header-3840x1646.png' },
     { type: 'APP_STORE_SEARCH_RESULTS_ASSET', name: 'search-results-3840x2560.png' },
   ].map { |a| a.merge(path: File.join(dir, a[:name])) }
   upload_creative!(app_id, assets,
                    req: ->(m, p, b = nil) { asc_request(env, m, p, b) },
-                   put: method(:creative_put), read: ->(p) { File.binread(p) }, wait: ->(s) { sleep s })
+                   put: method(:creative_put), read: ->(p) { File.binread(p) }, wait: ->(s) { sleep s }, version: version)
 end

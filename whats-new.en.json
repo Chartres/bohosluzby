@@ -1,7 +1,15 @@
 {
-  "version": "1.6.0",
-  "date": "2026-11-23",
+  "version": "1.7.0",
+  "date": "2026-11-29",
   "items": [
+    {
+      "id": "stained-glass",
+      "text": "Stained glass in the day’s liturgical colour tops the app, new glass every day.",
+      "alt": "The stained-glass band under the app name changes each day, violet in Advent",
+      "media": "/whats-new/1.7.0/glass.en.html",
+      "width": 390,
+      "height": 150
+    },
     {
       "id": "roraty-pill",
       "text": "In Advent, the “roráty” button lists the next seven days’ dawn Masses, parish notices included.",

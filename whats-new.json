@@ -1,7 +1,15 @@
 {
-  "version": "1.6.0",
-  "date": "2026-11-23",
+  "version": "1.7.0",
+  "date": "2026-11-29",
   "items": [
+    {
+      "id": "stained-glass",
+      "text": "Nahoře v aplikaci je pruh vitráže v liturgické barvě dne, každý den s jiným sklem.",
+      "alt": "Pruh vitráže pod názvem aplikace se každý den mění, v adventu fialový",
+      "media": "/whats-new/1.7.0/glass.html",
+      "width": 390,
+      "height": 150
+    },
     {
       "id": "roraty-pill",
       "text": "V adventu ukáže tlačítko „roráty“ rorátní mše na příštích sedm dní, i z ohlášek farností.",

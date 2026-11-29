@@ -24,6 +24,7 @@ require_relative "creative"
 APP_ID   = "org.dravec.bohosluzby"
 APP_NAME = "Bohoslužby: katolické mše"
 SCREENSHOTS_DIR = File.expand_path("screenshots", __dir__)
+CREATIVE_DIR = File.expand_path("../../../store-assets/ios/creative", __dir__)
 
 # Loaded env + numeric ASC app id, for the raw-API screenshot_ops helpers
 # (asc_key above is the fastlane-plugin-side auth; this is separate because
@@ -170,13 +171,13 @@ platform :ios do
     )
   end
 
-  desc "Read-only: list the API's relationships for the app, its app info and latest version"
   desc "Upload the product page header and search results images (store-assets/ios/creative) and place them on the latest version. Never submits."
   lane :creative do
     env, app_id = asc_env_and_app_id
-    creative!(env, app_id, File.expand_path("../../../store-assets/ios/creative", __dir__)).each { |l| UI.message("creative: #{l}") }
+    creative!(env, app_id, CREATIVE_DIR).each { |l| UI.message("creative: #{l}") }
   end
 
+  desc "Read-only: list the API's relationships for the app, its app info and latest version"
   lane :probe do
     env, app_id = asc_env_and_app_id
     probe!(env, app_id)
@@ -207,6 +208,9 @@ platform :ios do
       precheck_include_in_app_purchases: false,
       force: true,
     )
+    # 1b. the product page header and search results images, placed on this version so they are
+    #     reviewed with it (a live version refuses unapproved assets: 409, 28 Nov 2026)
+    creative!(env, app_id, CREATIVE_DIR, version: version).each { |l| UI.message("creative: #{l}") }
     # 2. read back: anything missing stops here, before the submit
     blockers = tour!(env, app_id, version, build_number)
     UI.user_error!("not submitted: #{blockers.join('; ')}") unless blockers.empty?
