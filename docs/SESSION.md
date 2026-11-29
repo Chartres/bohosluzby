@@ -2,15 +2,16 @@
 
 One page, rewritten (not appended) at every hand-back and before the context runs out.
 Start every package by reading AGENTS.md, docs/ROADMAP.md, this file and the latest hand-back
-in docs/review/. The rule is in AGENTS.md › Working with the orchestrator. Last rewrite: 28 Nov 2026.
+in docs/review/. The rule is in AGENTS.md › Working with the orchestrator. Last rewrite: 29 Nov 2026.
 
 ## What the product is now
 - Web: bohosluzby.dravec.org, deployed from main. Data reaches the apps over the air (#114).
   New domain: Pavol to buy **kamnamsi.cz** (free on 24 Nov); then move, with the old host
   redirecting forever (installed apps fetch data from it).
-- iOS: **1.6 build 96 submitted for review 24 Nov** (Pavol's word; manual release). TestFlight 97
-  (25 Nov) adds the signature: the day's stained glass in the liturgical colour and the arch mark
-  before the wordmark (#124). It reaches the store with the next version.
+- iOS: **1.6 is live** (READY_FOR_SALE on 28 Nov). **1.7** (#130, 29 Nov) brings the stained glass
+  and the arch mark to the app, with What's new 1.7.0 and the product page header + search results
+  images. Pavol picked "1" on 29 Nov: build 98 → TestFlight → submit lane, which places both images
+  on 1.7 so they are reviewed with it (a live version refuses unapproved assets: 409, 28 Nov).
 - Seasonal pills are data (`views.json`): roráty 28 Nov – 20 Dec, Vánoce 21–26 Dec (one at a time).
 - Android: the release path is ready; the steps are Pavol's (docs/ANDROID-RELEASE.md, use 1.6.0).
 
@@ -21,7 +22,8 @@ in docs/review/. The rule is in AGENTS.md › Working with the orchestrator. Las
 - **Christmas pass 14–23 Dec** (docs/VANOCE-PASS.md): checker, site list and bot-wall list are ready;
   24:00 shows as midnight on 24 Dec (#121).
 - **Poster** (store-assets/poster/, QR → /app/, #125): ready to print; Pavol may wait for the domain.
-- **Store assets for Pavol to upload**: header + search results, one-sentence tagline (#127).
+- **Store creative assets**: uploaded by the submit lane (`creative.rb`, Apple's asset library +
+  placements). The header image is already in the library from the 28 Nov attempt; the lane reuses it.
 - Hub: the orchestrator ports the what's-new `from` dates (#118).
 
 ## Pavol's rules in force here
