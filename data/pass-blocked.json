@@ -110,6 +110,11 @@
    "site": "https://farnosthostivar.cz",
    "reason": "HTTP 403 Cloudflare challenge ('Just a moment...').",
    "seen": "2026-11-22"
+  },
+  {
+   "site": "http://www.faby.cz",
+   "reason": "HTTP 403 'Přístup zakázán' page on the home page and on the INFO download (28 Nov and 1 Dec)",
+   "seen": "2026-12-01"
   }
  ]
 }

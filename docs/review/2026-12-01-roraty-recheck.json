@@ -1,0 +1,68 @@
+{
+ "date": "2026-12-01",
+ "what": "Roráty re-check (scheduled 1 Dec): sv. Vít December programme; retry of the two sources held as unreachable",
+ "records": [
+  {
+   "id": "10001",
+   "church": "katedrála sv. Víta, Václava a Vojtěcha, Praha-Hradčany",
+   "town": "praha",
+   "from": "2026-12-01",
+   "to": "2026-12-24",
+   "days": "12345",
+   "except": [],
+   "add": [
+    [
+     "06:30",
+     "mše sv.",
+     "roráty"
+    ]
+   ],
+   "source": "https://www.katedralasvatehovita.cz/bohosluzby/",
+   "source_date": "program bohoslužeb katedrály, Prosinec 2026",
+   "quote": "1. 12. Út 06.30 Rorátní mše svatá … 4. 12. Pá 06.30 Rorátní mše svatá … 7. 12. Po 06.30 Rorátní mše svatá … 24. 12. Čt 06.30 Rorátní mše svatá",
+   "checked": "2026-12-01",
+   "reviewed": "2026-12-01"
+  },
+  {
+   "id": "7000995485767",
+   "church": "farní kostel sv. Mořice a druhů",
+   "town": "olomouc",
+   "from": "2026-11-30",
+   "to": "2026-12-23",
+   "days": "123456",
+   "except": [],
+   "add": [
+    [
+     "08:00",
+     "mše sv.",
+     "roráty"
+    ]
+   ],
+   "source": "https://moric-olomouc.cz/static/media/Svatomoricky_zpravodaj_2026-39.pdf",
+   "source_date": "Svatomořický zpravodaj č. 39, datum vydání 29. 11. 2026",
+   "quote": "V adventní době zveme do našeho kostela na roráty od pondělí do soboty v 8 hodin.",
+   "checked": "2026-12-01",
+   "reviewed": "2026-12-01"
+  }
+ ],
+ "review": [
+  {
+   "id": "10001",
+   "church": "katedrála sv. Víta, Václava a Vojtěcha, Praha-Hradčany",
+   "verdict": "PASS",
+   "reason": "Source fetched (200), page 'Prosinec 2026' of the cathedral's own programme. Day by day 1-24 Dec: every Mon-Fri (1-4, 7-11, 14-18, 21-24) lists '06.30 Rorátní mše svatá'; no Sat/Sun roráty (5 Dec nešpory, 12 Dec tourist only, 19 Dec nothing listed). Weekday set 12345 and range match. Quote parts present verbatim (separated only by whitespace in the HTML)."
+  },
+  {
+   "id": "7000995485767",
+   "church": "farní kostel sv. Mořice a druhů",
+   "verdict": "PASS",
+   "reason": "PDF fetched (200): Svatomořický zpravodaj č. 39, Římskokatolická farnost sv. Mořice Olomouc, datum vydání 29. 11. 2026. Quote verbatim. 'V adventní době ... od pondělí do soboty v 8 hodin' supports days 123456 from Mon 30 Nov; consistent with 'Pátek 4.12. ... po mši svaté v 8 hodin'. Note: source gives no explicit end date; Thu 24 Dec morning is still Advent, so the source arguably covers 24 Dec too. Ending at 23 Dec is the conservative reading (no date in the range lacks support), not an error."
+  },
+  {
+   "id": "80003795866278",
+   "church": "kostel farní sv. Jana Křtitele a sv. Jana Evangelisty (Bystrc)",
+   "verdict": "HOLD",
+   "reason": "faby.cz answers 403 'Přístup zakázán' on the home page too: bot wall, added to data/pass-blocked.json; the quote also says only 'u nás' in a parish with two registry rows."
+  }
+ ]
+}
