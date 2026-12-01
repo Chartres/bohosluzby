@@ -43,5 +43,5 @@ in docs/review/. The rule is in AGENTS.md › Working with the orchestrator. Las
 3. **Overnight 23–24 Nov**: the re-read of the error sites (#119), the Christmas prep (#120), 24:00 (#121).
 
 ## Next
-- 1 Dec: sv. Vít. When Apple approves 1.7: Pavol releases it. Domain move once he buys it.
+- When Apple approves 1.7: Pavol releases it. (1 Dec re-check done: sv. Vít and sv. Mořic in, Bystrc blocked.) Domain move once he buys it.
 - 13 and 15 Dec: read the nomination numbers. 14–23 Dec: the Christmas pass.
