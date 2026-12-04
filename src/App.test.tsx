@@ -296,6 +296,20 @@ describe('Marie finds the nearest mass', () => {
     expect(qp('den')).toBeNull()
   })
 
+  // Pavol, 4 Dec 2026: "add roráty to the map" — the pill stays in the row in map view
+  it('the roráty pill is in the row in map view too, and turns on there', async () => {
+    vi.setSystemTime(new Date('2026-12-01T05:00:00Z'))
+    stubGeolocation('granted')
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
+    render(<App />)
+    await screen.findByText(/Salvátora/)
+    await user.click(screen.getByRole('button', { name: 'mapa' }))
+    const pill = await screen.findByRole('button', { name: 'Roráty v příštích sedmi dnech', pressed: false })
+    await user.click(pill)
+    expect(qp('den')).toBe('roraty')
+    expect(screen.getByRole('button', { name: 'Roráty v příštích sedmi dnech', pressed: true })).toBeInTheDocument()
+  })
+
   it('before Advent there is no roráty pill', async () => {
     vi.setSystemTime(new Date('2026-11-20T10:00:00Z'))
     stubGeolocation('granted')

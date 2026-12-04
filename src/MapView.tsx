@@ -23,6 +23,7 @@ import { massKey, type Aggregate } from './domain/feedback'
 import { aggregateFor, churchHasTags, divergentChips, hasAggregate, loadAggregates, rankChurchTags } from './lib/feedbackStore'
 import { witnessPillsHtml } from './WitnessPills'
 import { WITNESS_ENABLED } from './lib/flags'
+import { viewDays, viewLabel, type ViewSpec } from './domain/views'
 import { t, churchCount, confirmedByPilgrims, langLabel } from './i18n'
 
 /** Popover timetable rows; a longer day ends in "+N další ›" to the church page. */
@@ -92,6 +93,7 @@ export default function MapView({
   now,
   hideOtherDay = false,
   onToggleOtherDay,
+  view = null,
 }: {
   origin: { lat: number; lng: number }
   churches: Church[] // the whole index — matching is the selector's job
@@ -107,6 +109,9 @@ export default function MapView({
   /** Legend toggle: hide grey "another day" chips (and groups that only have those). */
   hideOtherDay?: boolean
   onToggleOtherDay?: () => void
+  /** A seasonal pill that is on (roráty…): chips are the view's services over its days,
+   * the same rows the list shows (Pavol, 4 Dec 2026). */
+  view?: ViewSpec | null
 }) {
   const divRef = useRef<HTMLDivElement>(null)
   // The dog-ear fold cue on a chip reads as "something's here" but its meaning
@@ -444,8 +449,17 @@ export default function MapView({
       for (const shard of shards) for (const [id, s] of shard) byId.set(id, s)
       // the SAME selector as the seznam — a chip on the map is a row in the list
       const matched = new Map<string, Upcoming>()
-      for (const u of selectUpcoming(now, origin, visible, byId, filters, cas, day, { limit: Infinity })) {
-        if (!matched.has(u.church.id)) matched.set(u.church.id, u) // ordo: keep the day's earliest
+      if (view) {
+        // the list's rule (App rows): the view's days, only the services the view keeps
+        for (const d of viewDays(view, now))
+          for (const u of selectUpcoming(now, origin, visible, byId, filters, cas, d, { limit: Infinity })) {
+            if (matched.has(u.church.id) || viewLabel(view, u, byId.get(u.church.id)) === null) continue
+            matched.set(u.church.id, u) // days run in order: the first kept is the next
+          }
+      } else {
+        for (const u of selectUpcoming(now, origin, visible, byId, filters, cas, day, { limit: Infinity })) {
+          if (!matched.has(u.church.id)) matched.set(u.church.id, u) // ordo: keep the day's earliest
+        }
       }
       // Witness filter (Ohlasy poutníků): when tags are selected, the map shows
       // only churches carrying ALL of them at slot- or church-tier. Aggregates
@@ -485,7 +499,7 @@ export default function MapView({
       let anyNonMass = false
       let anyOtherDay = false
       // grey chips exist only on "hned"; on an ordo day the toggle means nothing
-      const hide = hideOtherDay && day === 'now'
+      const hide = hideOtherDay && day === 'now' && !view
       // A church's chip: its next matching service as the seznam would show it
       const chipFor = (church: Church) => {
         const next = matched.get(church.id)
@@ -493,10 +507,12 @@ export default function MapView({
         // ordo days (dnes/neděle/…) put every chip on the chosen day — the
         // prefix would be noise there; only "hned" can surprise with a
         // different day, so only "hned" gets the weekday + grey treatment
-        const otherDay = day === 'now' && !samePragueDay(next.start, now)
+        const notToday = !samePragueDay(next.start, now)
+        // a view spans its days by design: weekday prefix, but not greyed or hidden
+        const otherDay = !view && day === 'now' && notToday
         if (otherDay) anyOtherDay = true
         if (otherDay && hide) return undefined
-        const label = otherDay ? `${fmtWeekdayShort(next.start)} ${chipTime(next.start)}` : chipTime(next.start)
+        const label = otherDay || (view && notToday) ? `${fmtWeekdayShort(next.start)} ${chipTime(next.start)}` : chipTime(next.start)
         return { next, start: next.start, otherDay, nonMass: !isMass(next.service.type), label }
       }
       for (const cl of gridCluster(pts, clusterCellPx(zoom))) {
@@ -511,7 +527,7 @@ export default function MapView({
           const otherDay = chip?.otherDay ?? false
           // "7:30⁺²": further services that day the same filters let through
           // (Pavol, 2026-10-25 — the 9:00 and 11:00 hid behind a tap)
-          const more = next
+          const more = next && !view
             ? selectUpcoming(now, origin, [church], byId, filters, cas,
                 Math.round((pragueDay(next.start).getTime() - pragueDay(now).getTime()) / 86_400_000),
               ).filter((u) => u.start.getTime() > next.start.getTime()).length
@@ -617,7 +633,7 @@ export default function MapView({
     // onOpen/onNavigate deliberately excluded — read via refs so an unstable
     // callback identity can't re-run this effect off the moveend cycle.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [churches, filters, cas, day, origin, hideOtherDay])
+  }, [churches, filters, cas, day, origin, hideOtherDay, view])
 
   // App's minute tick / resume: refresh the chips without tearing the effect down
   useEffect(() => tickRef.current(), [now])
@@ -646,7 +662,7 @@ export default function MapView({
         </span>
         {/* the grey row doubles as the toggle (Pavol, 2026-11-01): it explains the
             grey chips and hides them. Offered only while grey chips can exist. */}
-        {onToggleOtherDay && day === 'now' && (otherDayShown || hideOtherDay) ? (
+        {view ? null /* a view's chips are never grey (Pavol, 4 Dec 2026: roráty on the map) */ : onToggleOtherDay && day === 'now' && (otherDayShown || hideOtherDay) ? (
           <button
             type="button"
             className={`map-legend-row map-legend-toggle${hideOtherDay ? ' map-legend-toggle--off' : ''}`}

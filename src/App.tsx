@@ -1090,7 +1090,7 @@ export default function App() {
                   setParam('den', on ? FEAST_DEN : null)
                   track('key_action', { action: 'day', day: on ? FEAST_DEN : 'now' })
                 }}
-                views={mapMode ? [] : pills}
+                views={pills}
                 viewOn={viewOn?.id ?? null}
                 onView={(id) => {
                   setParam('den', id)
@@ -1145,6 +1145,7 @@ export default function App() {
                       now={now}
                       hideOtherDay={hideOtherDay}
                       onToggleOtherDay={toggleOtherDay}
+                      view={viewOn}
                     />
                   </Suspense>
                 </div>
