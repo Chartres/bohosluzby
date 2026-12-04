@@ -324,6 +324,21 @@ describe('map groups of churches', () => {
     expect(container.querySelector('.map-stack-count')).toBeNull()
   })
 
+  // Pavol, 4 Dec 2026: "did you create an exception for roráty or fix the general rule?"
+  // A group counts only the churches that show a chip, under any filter: a church the
+  // filters leave out is a faded dot when zoomed in, so it is not in the badge.
+  it('under a filter, a group counts only the churches that match: one left → its own chip', async () => {
+    const c: Church = { ...church, id: '3', name: 'kostel 3', lat: church.lat + 0.001 }
+    setup({ ...THREE, '2': TEN, '3': TEN })
+    const latin: Filters = { ...NO_FILTERS, lang: 'latinsky' } // only kostel 1 has a Latin Mass
+    const { container } = render(
+      <MapView {...base} churches={[a, b, c]} filters={latin} onOpen={() => {}} now={new Date('2026-10-18T04:00:00Z')} />,
+    )
+    await waitFor(() => expect(container.querySelector('.map-chip')?.textContent).toBe('9:30'))
+    expect(stack(container)).toBeNull()
+    expect(container.querySelector('.map-stack-count')).toBeNull()
+  })
+
   it('on an ordo day there is no grey, so the toggle is not offered and changes nothing', async () => {
     setup({ ...THREE, '2': THREE['1'] })
     const filters: Filters = { ...NO_FILTERS, greek: true } // nothing matches → faded dot
