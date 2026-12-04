@@ -194,6 +194,10 @@ platform :ios do
     version = ENV.fetch("SUBMIT_VERSION")
     build_number = ENV.fetch("SUBMIT_BUILD")
     UI.user_error!("SUBMIT_VERSION / SUBMIT_BUILD must be set") if version.empty? || build_number.empty?
+    # manual by default: Pavol releases by hand. SUBMIT_AUTO_RELEASE=1 only on his word for that
+    # version (4 Dec 2026, 1.7.1: "submit with automatic release after the review returns")
+    auto = ENV["SUBMIT_AUTO_RELEASE"] == "1"
+    UI.message("release after approval: #{auto ? 'AUTOMATIC' : 'manual (Pavol)'}")
     env, app_id = asc_env_and_app_id
     # 1. create or update the version, attach the build, push the repo's text (no binary, no shots)
     upload_to_app_store(
@@ -204,7 +208,7 @@ platform :ios do
       skip_binary_upload: true,
       skip_screenshots: true,
       submit_for_review: false,
-      automatic_release: false, # the repo's release type: Pavol releases by hand after approval
+      automatic_release: auto, # manual unless SUBMIT_AUTO_RELEASE=1 (above)
       precheck_include_in_app_purchases: false,
       force: true,
     )
@@ -224,7 +228,7 @@ platform :ios do
       skip_screenshots: true,
       skip_metadata: true,
       submit_for_review: true,
-      automatic_release: false,
+      automatic_release: auto,
       submission_information: { export_compliance_uses_encryption: false, add_id_info_uses_idfa: false },
       precheck_include_in_app_purchases: false,
       force: true,

@@ -35,6 +35,10 @@ on:
         description: 'tour / submit: the uploaded build number, e.g. 96'
         required: false
         default: ''
+      auto_release:
+        description: 'submit: release automatically once Apple approves (only on Pavol''s word for that version)'
+        type: boolean
+        default: false
 
 concurrency:
   group: release-ios
@@ -145,6 +149,7 @@ jobs:
           TOUR_BUILD: ${{ inputs.build }}
           SUBMIT_VERSION: ${{ inputs.lane == 'submit' && inputs.version || '' }}
           SUBMIT_BUILD: ${{ inputs.lane == 'submit' && inputs.build || '' }}
+          SUBMIT_AUTO_RELEASE: ${{ inputs.lane == 'submit' && inputs.auto_release && '1' || '' }}
         run: |
           command -v fastlane >/dev/null || sudo gem install fastlane --no-document
           fastlane ios "$LANE"
