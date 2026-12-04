@@ -68,4 +68,21 @@ describe('MapView with a seasonal view (roráty)', () => {
     await waitFor(() => expect(chips(container)).toEqual(['so 6:30']))
     expect(container.querySelector('.map-legend')?.textContent).not.toMatch(/jiný den/)
   })
+
+  // Pavol, 4 Dec 2026 (TestFlight b99): a group said 7 where one church had roráty
+  it('with roráty on, a group counts only the churches that have a chip', async () => {
+    const near = (id: string, d: number): Church => ({ ...at(id, 14.417 + d), lat: 50.086 + d })
+    const shard = { ...SHARD, '3': SHARD['2'], '4': SHARD['2'] }
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(shard), { status: 200 })))
+    const churches = [A, near('2', 0.0004), near('3', 0.0008), near('4', 0.0012)]
+    const off = render(<MapView {...props} churches={churches} now={new Date()} />)
+    // without the view the four stack into one group of 4
+    await waitFor(() => expect(off.container.querySelector('.map-stack')?.textContent).toMatch(/4/))
+    off.unmount()
+    const { container } = render(<MapView {...props} churches={churches} view={roraty} now={new Date()} />)
+    // with it, the one roráty church is its own chip: no stack, no count
+    await waitFor(() => expect(chips(container)).toEqual(['so 6:30']))
+    expect(container.querySelector('.map-stack')).toBeNull()
+  })
 })
+
