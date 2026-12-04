@@ -553,11 +553,12 @@ export default function MapView({
           const latlng = map.unproject(L.point(cl.x, cl.y), zoom)
           if (!bounds.contains(latlng)) continue
           const all = cl.items.map(chipFor)
-          // with the toggle on, or a view (roráty) on, the group is only the churches
-          // it shows: the badge counts them and the deepest-zoom list names only them
-          // (Pavol, 4 Dec 2026: a roráty group said 7 where one church had roráty)
-          const anyChip = all.some(Boolean)
-          const thin = hide || (Boolean(view) && anyChip)
+          // a group is the churches that show a chip: the badge counts them and the
+          // deepest-zoom list names only them. A church the filters leave out is a
+          // faded dot when zoomed in, so it is not in the count (Pavol, 4 Dec 2026:
+          // a group said 7 where one church matched). A group with no chip at all
+          // stays the faded dot its churches become; the toggle hides it.
+          const thin = hide || all.some(Boolean)
           const members = thin ? cl.items.filter((_, i) => all[i]) : cl.items
           const chips = thin ? all.filter(Boolean) : all
           const pick = pickGroupChip(chips, cas)
