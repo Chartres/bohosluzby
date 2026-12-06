@@ -419,7 +419,9 @@ export default function App() {
   // prompt tells the user to look for the browser dialog instead of a spinner.
   // `background`: an automatic re-locate (resume) — runs only under an already
   // granted permission, so it can never raise a system dialog on its own.
+  const locatedRef = useRef(false) // has locate() run at all this session
   const locate = (background = false) => {
+    locatedRef.current = true
     // Never block on a fix we might not get (airplane mode!): the last known
     // position seeds the list IMMEDIATELY — visibly marked as such — while the
     // fresh location is fetched in the background and swapped in on arrival.
@@ -478,8 +480,12 @@ export default function App() {
   }
 
   useEffect(() => {
-    // a /mesto/<slug>/ landing sets its own origin — don't prompt for location
-    if (parseRoute(location.pathname).view === 'city') return
+    // a /mesto/<slug>/ landing sets its own origin, and a shared /kostel/<id>/ link
+    // needs no position at all — don't prompt for location on either (5 of 11 real
+    // geo_denied visitors had just opened a church link, 2026-12-06). The list
+    // locates once the reader goes there (route effect below).
+    const v = parseRoute(location.pathname).view
+    if (v === 'city' || v === 'church') return
     locate()
     // eslint-disable-next-line react-hooks/exhaustive-deps -- mount only
   }, [])
@@ -513,6 +519,8 @@ export default function App() {
     } else if (route.view === 'home' && originRef.current?.source === 'city') {
       setOrigin(null)
       locate()
+    } else if (route.view === 'home' && !locatedRef.current) {
+      locate() // arrived from a cold church link: first time the list needs a position
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- locate/originRef are stable per render
   }, [citySlug, route.view, index])

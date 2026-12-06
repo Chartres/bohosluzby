@@ -6,7 +6,7 @@ import { vi } from 'vitest'
 // live DB (CI has no env). The app + witness store fall back to localStorage.
 vi.mock('./lib/supabase', () => ({ supabase: null }))
 import { clearAggregateCache } from './lib/feedbackStore'
-import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import App, { geoFailKey } from './App'
 import type { IndexRow } from './domain/data'
@@ -613,6 +613,19 @@ describe('Marie finds the nearest mass', () => {
     expect(
       screen.getByText(/Rozpis byl naposledy ověřen 6\. 9\. 2016 — před cestou/),
     ).toBeInTheDocument()
+  })
+
+  // Telemetry 2026-12-06: 5 of 11 real geo_denied visitors had just opened a shared
+  // church link. A church page needs no location — ask only once they go to the list.
+  it('a church link opened cold asks for no location until the reader goes to the list', async () => {
+    stubGeolocation('granted')
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
+    window.history.pushState(null, '', '/kostel/2/')
+    render(<App />)
+    expect(await screen.findByRole('heading', { name: 'kostel sv. Havla' })).toBeInTheDocument()
+    expect(navigator.geolocation.getCurrentPosition).not.toHaveBeenCalled()
+    await user.click(screen.getByRole('button', { name: '‹ zpět na seznam' }))
+    await waitFor(() => expect(navigator.geolocation.getCurrentPosition).toHaveBeenCalledTimes(1))
   })
 
   it('parish web is a prominent affordance near the top of the detail', async () => {

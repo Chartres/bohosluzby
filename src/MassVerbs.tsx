@@ -7,7 +7,7 @@ import { useState } from 'react'
 import type { Church, ExtraService, Service } from './domain/data'
 import { inviteFor } from './domain/invite'
 import { pragueIsoDate } from './domain/occurrences'
-import { logError, track } from './analytics'
+import { isUserCancel, logError, track } from './analytics'
 import { isNative } from './lib/native'
 import { addToCalendar, scheduleMassReminder, REMINDER_LEAD_MIN } from './lib/native-actions'
 import { lang, reminderCalendarMsg, reminderScheduledMsg, t } from './i18n'
@@ -74,7 +74,9 @@ export function MassVerbs({
   const onCalendar = () => {
     addToCalendar(church, service)
       .then((ok) => (ok ? track('key_action', { action: 'ics', church: church.id }) : flash(t('remind_none'))))
-      .catch((err) => logError(err, { where: 'calendar', id: church.id }))
+      .catch((err) => {
+        if (!isUserCancel(err)) logError(err, { where: 'calendar', id: church.id })
+      })
   }
 
   // Mechanic C (docs/SIGNATURE.md): one person invites another, in their own

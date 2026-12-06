@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { track } from '../analytics'
+import { logError, track } from '../analytics'
 import { getCurrentPosition } from './geo'
 
 vi.mock('../analytics', () => ({ logError: vi.fn(), track: vi.fn() }))
@@ -7,6 +7,7 @@ vi.mock('../analytics', () => ({ logError: vi.fn(), track: vi.fn() }))
 beforeEach(() => {
   vi.useFakeTimers()
   vi.mocked(track).mockClear()
+  vi.mocked(logError).mockClear()
 })
 afterEach(() => {
   vi.useRealTimers()
@@ -151,4 +152,37 @@ it('Android "Approximate only" counts as granted: coarse is all a low-accuracy f
     vi.doUnmock('@capacitor/geolocation')
     vi.resetModules()
   }
+})
+
+// Telemetry 2026-12-06: all 9 native visitors who logged geo_deadline got their list
+// (the late fix arrived). Logged at the deadline, every slow fix read as an error.
+// With a late window, geo_deadline is an error only if nothing ever arrives.
+it('a deadline that a late fix rescues logs no error', async () => {
+  stubGeo((ok) => {
+    setTimeout(() => ok({ coords: { latitude: 50.1, longitude: 14.4 } }), 11_000)
+  })
+  const p = getCurrentPosition({ deadlineMs: 10_000, onLate: vi.fn() })
+  await vi.advanceTimersByTimeAsync(10_000)
+  await p
+  await vi.advanceTimersByTimeAsync(5_000)
+  expect(logError).not.toHaveBeenCalled()
+})
+
+it('a deadline with no late fix logs geo_deadline once, when the window closes', async () => {
+  stubGeo(() => {})
+  const p = getCurrentPosition({ deadlineMs: 10_000, lateWindowMs: 60_000, onLate: vi.fn() })
+  await vi.advanceTimersByTimeAsync(10_000)
+  await p
+  expect(logError).not.toHaveBeenCalled()
+  await vi.advanceTimersByTimeAsync(50_000)
+  expect(logError).toHaveBeenCalledTimes(1)
+  expect(logError).toHaveBeenCalledWith('geo_deadline', expect.objectContaining({ where: 'geolocation' }))
+})
+
+it('without a late window a deadline is logged at once (as before)', async () => {
+  stubGeo(() => {})
+  const p = getCurrentPosition({ deadlineMs: 10_000 })
+  await vi.advanceTimersByTimeAsync(10_000)
+  await p
+  expect(logError).toHaveBeenCalledWith('geo_deadline', expect.objectContaining({ where: 'geolocation' }))
 })

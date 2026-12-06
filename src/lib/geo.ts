@@ -71,20 +71,25 @@ export async function getCurrentPosition(
   })
   const result = await Promise.race([deadline, reading])
   clearTimeout(deadlineTimer) // no-op if deadline already fired; avoids dangling timer
-  if (result.error) {
-    // fire-and-forget telemetry: which failure class do real devices hit?
+  // fire-and-forget telemetry: which failure class do real devices hit?
+  const report = (error: GeoFailure) => {
     try {
-      logError(`geo_${result.error}`, { where: 'geolocation', native: isNative })
+      logError(`geo_${error}`, { where: 'geolocation', native: isNative })
     } catch {
       /* analytics unavailable — never break the flow */
     }
   }
+  // A deadline with a late window open is not a failure yet: every native
+  // geo_deadline in Nov 2026 was rescued by the late fix (9 of 9 visitors got
+  // their list). It's reported only if the window closes empty (settle below).
+  if (result.error && !(timedOut && opts.onLate)) report(result.error)
   if (timedOut && opts.onLate) {
     const onLate = opts.onLate
     let settled = false
     const settle = (r: GeoResult) => {
       if (settled) return
       settled = true
+      if (!r.coords) report(r.error ?? 'deadline')
       onLate(r)
     }
     const closeLate = setTimeout(
