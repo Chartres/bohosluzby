@@ -20,3 +20,14 @@ export const track = fw.track
 export const conversion = fw.conversion
 export const feedback = fw.feedback
 export const logError = fw.logError
+
+/** The reader's own cancel (closing a share sheet, an aborted request): not a
+ * fault, so never an `error` event. "Share canceled" from the calendar share
+ * sheet was counting toward the error rate (telemetry, 2026-12-06). */
+export function isUserCancel(err: unknown): boolean {
+  if (!err) return false
+  const e = err as { name?: unknown; message?: unknown }
+  if (e.name === 'AbortError') return true
+  const msg = typeof err === 'string' ? err : typeof e.message === 'string' ? e.message : ''
+  return /\b(cancel(l)?ed|aborted)\b/i.test(msg)
+}

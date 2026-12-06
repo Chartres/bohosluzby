@@ -5,6 +5,12 @@ The web app deploys continuously from `main` (bohosluzby.dravec.org). Store vers
 Format: what a user notices first, then what an agent needs to know.
 
 ## Unreleased (web: live · iOS/Android: next store build)
+- **A shared church link no longer asks for your location.** The prompt waits until you
+  go to the list. 5 of 11 real `geo_denied` visitors (28 days to 6 Dec) had just opened a
+  church link.
+- **Error telemetry tells faults from outcomes:** cancelling the calendar share sheet is no
+  longer an `error`. `geo_deadline` is logged only when no late fix ever arrives; all 9
+  native visitors who hit it in the last 28 days got their list.
 - **Seasonal pills are data** (Pavol 2026-11-23, 1.6): `public/data/views.json` holds each pill in the
   day row (label, when it shows, which days, what it keeps); `src/domain/views.ts` reads it. The first
   entry is **roráty** (Pavol 2026-11-22, option B): the next 7 days' roráty, parish notices included.
