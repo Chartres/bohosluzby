@@ -4,8 +4,10 @@
 // all writing to the shared flywheel-core Supabase project. Framework-free; the
 // React UI kit (FeedbackWidget, AuthPanel) lives alongside but imports this.
 //
-// Privacy: cookieless, first-party. visitor_id is an anon localStorage UUID;
-// flywheel_uid is the cross-product identity, set only after sign-in.
+// Privacy: cookieless, first-party. visitor_id is an anonymous localStorage UUID;
+// flywheel_uid is the cross-product identity, set only after sign-in. The Supabase
+// client is created with the *publishable* key (sb_publishable_…, which replaced
+// the legacy anon JWT key); it still resolves to the `anon` Postgres role for RLS.
 
 export const TAXONOMY = [
   'page_view',
@@ -42,16 +44,6 @@ export interface FlywheelClientConfig {
   isAutomated?: () => boolean
 }
 
-// Headless browsers and crawlers that run JS (Googlebot renders every page with
-// fresh storage, so each render looked like a new visitor).
-const BOT_UA = /bot\b|crawl|spider|slurp|headless|lighthouse|prerender|pagespeed|googleother|bingpreview|facebookexternalhit|embedly|preview/i
-
-/** True for browsers that are not a person: webdriver (Playwright, CI) or a bot/headless user agent. */
-export function isAutomatedBrowser(nav?: { webdriver?: boolean; userAgent?: string }): boolean {
-  if (!nav) return false
-  return nav.webdriver === true || BOT_UA.test(nav.userAgent ?? '')
-}
-
 export interface EventRow {
   app: string
   event: string
@@ -74,45 +66,46 @@ export interface FeedbackRow {
   created_at: string
 }
 
-// crypto.randomUUID is absent on iOS 15.0–15.3 (Safari < 15.4); fall back to
-// Math.random hex — good enough for a visitor-id, not for cryptographic use.
-function randomUUID(): string {
-  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
-    return crypto.randomUUID()
+// Blocked site data (private mode, strict settings): reading window.localStorage throws a
+// SecurityError, and getItem/setItem may throw too. Then the ids live in memory for the page's
+// lifetime: stable within the visit, never one shared 'anon' id for every such visitor.
+const memoryIds = new Map<string, string>()
+function memoryId(key: string): string {
+  let v = memoryIds.get(key)
+  if (!v) {
+    v = crypto.randomUUID()
+    memoryIds.set(key, v)
   }
-  // ponytail: Math.random fallback, non-crypto; upgrade if collision matters
-  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
-    const r = (Math.random() * 16) | 0
-    return (c === 'x' ? r : (r & 0x3) | 0x8).toString(16)
-  })
+  return v
 }
 
-// Per-key ephemeral fallbacks when storage is unavailable — unique per session,
-// not shared across devices the way a static 'anon' string would be.
-const _fallbacks = new Map<string, string>()
-const fallback = (key: string): string => {
-  let v = _fallbacks.get(key)
-  if (!v) { v = randomUUID(); _fallbacks.set(key, v) }
-  return v
+/** window.localStorage / sessionStorage, or undefined where reading them throws or they don't exist. */
+function globalStorage(name: 'localStorage' | 'sessionStorage'): Storage | undefined {
+  try {
+    const s = (globalThis as Record<string, unknown>)[name]
+    return s ? (s as Storage) : undefined
+  } catch {
+    return undefined
+  }
 }
 
 function readId(storage: Storage | undefined, key: string): string {
   try {
-    if (!storage) return fallback(key)
+    if (!storage) return memoryId(key)
     let v = storage.getItem(key)
     if (!v) {
-      v = randomUUID()
+      v = crypto.randomUUID()
       storage.setItem(key, v)
     }
     return v
   } catch {
-    return fallback(key)
+    return memoryId(key)
   }
 }
 
 export function resolveIds(storage?: Storage): { visitor_id: string; session_id: string } {
-  const ls = storage ?? (typeof localStorage !== 'undefined' ? localStorage : undefined)
-  const ss = typeof sessionStorage !== 'undefined' ? sessionStorage : ls
+  const ls = storage ?? globalStorage('localStorage')
+  const ss = globalStorage('sessionStorage') ?? ls
   return {
     visitor_id: readId(ls, 'fw:vid'),
     session_id: readId(ss, 'fw:sid'),
@@ -145,12 +138,39 @@ export interface FlywheelClient {
   signOut(): Promise<void>
 }
 
+// Headless browsers and crawlers that run JS (Googlebot renders every page with
+// fresh storage, so each render looked like a new visitor).
+const BOT_UA = /bot\b|crawl|spider|slurp|headless|lighthouse|prerender|pagespeed|googleother|bingpreview|facebookexternalhit|embedly|preview/i
+
+// Real phones whose brand ends in "bot" (Cubot), which BOT_UA would otherwise catch.
+const PHONE_UA = /\bcubot\b/i
+
+/** True for browsers that are not a person: webdriver (Playwright, CI) or a bot/headless user agent. */
+export function isAutomatedBrowser(nav?: { webdriver?: boolean; userAgent?: string }): boolean {
+  if (!nav) return false
+  const ua = nav.userAgent ?? ''
+  return nav.webdriver === true || (BOT_UA.test(ua) && !PHONE_UA.test(ua))
+}
+
+/** Host of the referring page (no path, no query: privacy); '' for none, unparseable, or our own host. */
+export function referrerHost(
+  referrer: string = (globalThis as { document?: { referrer?: string } }).document?.referrer ?? '',
+  hostname: string = (globalThis as { location?: { hostname?: string } }).location?.hostname ?? '',
+): string {
+  try {
+    const h = new URL(referrer).hostname
+    return h === hostname ? '' : h
+  } catch {
+    return ''
+  }
+}
+
 export function createFlywheelClient(config: FlywheelClientConfig): FlywheelClient {
   const { app, supabase = null, storage } = config
   const now = config.now ?? (() => new Date().toISOString())
+  const automated = (config.isAutomated ?? (() => isAutomatedBrowser(typeof navigator !== 'undefined' ? navigator : undefined)))()
   let flywheelUid: string | null = null
 
-  const automated = (config.isAutomated ?? (() => isAutomatedBrowser(typeof navigator !== 'undefined' ? navigator : undefined)))()
   const insert = (table: string, row: unknown) => {
     if (!supabase) return // no-op when unconfigured — never breaks the app
     if (automated) return // our own CI/audit browsers are not visitors (KPIs stay honest)
@@ -169,7 +189,9 @@ export function createFlywheelClient(config: FlywheelClientConfig): FlywheelClie
   }
 
   const track: FlywheelClient['track'] = (event, props = {}) => {
-    insert('events', buildEventRow(app, event, props, resolveIds(storage), flywheelUid, now()))
+    // page_view carries the referrer host so first-party data shows who sends visitors (Cloudflare's free plan hides it)
+    const p = event === 'page_view' && props.ref === undefined ? { ...props, ref: referrerHost() } : props
+    insert('events', buildEventRow(app, event, p, resolveIds(storage), flywheelUid, now()))
   }
 
   return {

@@ -34,7 +34,7 @@ export function pageViewContext(i: {
         ? 'home'
         : 'other'
   const bare = (h: string) => h.replace(/^www\./, '')
-  let ref: string | null = null
+  let ref = '' // '' = direct, same as the kit client's page_view ref
   try {
     const h = bare(new URL(i.referrer).hostname)
     if (h && h !== bare(i.host)) ref = h
