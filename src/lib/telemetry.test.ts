@@ -67,9 +67,9 @@ describe('pageViewContext', () => {
     expect(pageViewContext({ ...base, referrer: 'https://www.google.com/search?q=mse+praha' })).toMatchObject({
       ref: 'google.com',
     })
-    expect(pageViewContext({ ...base, referrer: 'https://bohosluzby.dravec.org/mesto/praha/' }).ref).toBeNull()
-    expect(pageViewContext({ ...base, referrer: '' }).ref).toBeNull()
-    expect(pageViewContext({ ...base, referrer: 'not a url' }).ref).toBeNull()
+    expect(pageViewContext({ ...base, referrer: 'https://bohosluzby.dravec.org/mesto/praha/' }).ref).toBe('')
+    expect(pageViewContext({ ...base, referrer: '' }).ref).toBe('')
+    expect(pageViewContext({ ...base, referrer: 'not a url' }).ref).toBe('')
   })
 
   it('carries utm tags (truncated) and leaves other query params out', () => {
