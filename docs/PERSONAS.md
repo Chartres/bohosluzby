@@ -29,6 +29,8 @@ she can still make. No patience for configuration; the list must be right on fir
 - **Done:** she is walking toward a real mass within 30 seconds of opening.
 - **Watch for:** anything that delays or reorders the hero list (the HNED regression this
   file exists because of), permission-denied path (city picker fallback).
+  On the web the denied screen leads with the town chips and search; the browser-settings
+  steps come after (walk 2026-12-06, `src/App.test.tsx`).
 
 ## P2 · James — tourist, Sunday mass in his own language
 
@@ -169,6 +171,9 @@ the family graves, and wants a Mass there: for the dead, ideally with her mother
      feast-day section.
   3. (Mechanic C, `docs/SIGNATURE.md`) *pozvat* — she sends her mother the Mass in a
      message.
+- **Watch for:** a search landing on `/mesto/<město>/` opens on the times; the first-run
+  tour is for the home page only (walk 2026-12-06: 41 of 51 town landers did nothing
+  after the list loaded; `src/IntroGuide.test.tsx`).
 - **Done:** she is at that Mass with her mother; nothing on the page claimed more than the
   registry says (old entries carry their date, notes are printed).
 
