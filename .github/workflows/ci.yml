@@ -21,7 +21,7 @@ concurrency:
 jobs:
   # typecheck, test, build and e2e: the shared flywheel gate (github.com/Chartres/flywheel-ci)
   gate:
-    uses: Chartres/flywheel-ci/.github/workflows/web-gate.yml@main
+    uses: Chartres/flywheel-ci/.github/workflows/web-gate.yml@ci-pin-scanners
     secrets: inherit
 
   # the web deploy artifact and the release-mobile / listing checks, on top of the gate
