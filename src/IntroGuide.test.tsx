@@ -57,6 +57,19 @@ describe('first-run intro guide', () => {
     expect(localStorage.getItem(INTRO_SEEN_KEY)).toBe('1')
   })
 
+  // Walk 2026-12-06: the tour covered the times on a Bing landing; 41 of 51 town
+  // landers (28 d) did nothing after the list loaded. Deep links open on the times.
+  it.each(['/mesto/praha/', '/kostel/1/'])('does not open over a deep link (%s); home still gets it later', (url) => {
+    window.history.replaceState(null, '', url)
+    const { unmount } = render(<App />)
+    expect(dialog()).toBeNull()
+    expect(localStorage.getItem(INTRO_SEEN_KEY)).toBeNull()
+    unmount()
+    window.history.replaceState(null, '', '/')
+    render(<App />)
+    expect(dialog()).toBeInTheDocument()
+  })
+
   it('?intro=1 forces it even when the flag is set', () => {
     localStorage.setItem(INTRO_SEEN_KEY, '1')
     window.history.replaceState(null, '', '/?intro=1')

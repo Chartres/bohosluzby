@@ -213,6 +213,18 @@ describe('Marie finds the nearest mass', () => {
     expect(window.location.pathname).toBe('/mesto/praha/')
   })
 
+  // Walk 2026-12-06 (P1, n=4): the web denied screen led with lock-icon settings
+  // steps and put the town search under them. Search first; the steps follow.
+  it('without permission on the web: the town search comes before the browser-settings steps', async () => {
+    stubGeolocation('denied')
+    render(<App />)
+    const chips = await screen.findByRole('group', { name: 'Častá města' })
+    const steps = screen.getByText(/ikonu zámku/)
+    expect(chips.compareDocumentPosition(steps) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    const search = screen.getByRole('combobox')
+    expect(search.compareDocumentPosition(steps) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
   it('Moje kostely: starred churches show their next service above the list, wherever they are', async () => {
     localStorage.setItem('bohosluzby:favorites', JSON.stringify(['3'])) // Brno, 180 km away
     stubGeolocation('granted') // Prague
