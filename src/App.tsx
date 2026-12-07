@@ -1149,6 +1149,7 @@ export default function App() {
                       day={day}
                       onOpen={openChurch}
                       onNavigate={setNavTarget}
+                      markOrigin={origin.source !== 'city'}
                       fill={mapMode}
                       now={now}
                       hideOtherDay={hideOtherDay}

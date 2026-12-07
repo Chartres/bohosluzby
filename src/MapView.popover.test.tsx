@@ -384,3 +384,27 @@ describe('chip count of further matching services that day', () => {
     await waitFor(() => expect(chip(container)?.textContent).toBe('7:00+2'))
   })
 })
+
+// Pavol, 2026-12-07: abroad, a picked town's centre got the "you are here" ring,
+// drawn over the chips. The ring marks a real position only.
+describe('origin ring', () => {
+  beforeEach(() => resetMapMemory())
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.restoreAllMocks()
+  })
+  it('is drawn for a real position', async () => {
+    setup(THREE)
+    const { container } = render(<MapView {...base} onOpen={() => {}} now={new Date('2026-10-18T04:00:00Z')} />)
+    await waitFor(() => expect(container.querySelector('.map-chip')).not.toBeNull())
+    expect(container.querySelector('.map-origin')).not.toBeNull()
+  })
+  it('is not drawn for a chosen town', async () => {
+    setup(THREE)
+    const { container } = render(
+      <MapView {...base} markOrigin={false} onOpen={() => {}} now={new Date('2026-10-18T04:00:00Z')} />,
+    )
+    await waitFor(() => expect(container.querySelector('.map-chip')).not.toBeNull())
+    expect(container.querySelector('.map-origin')).toBeNull()
+  })
+})

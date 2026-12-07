@@ -94,6 +94,7 @@ export default function MapView({
   hideOtherDay = false,
   onToggleOtherDay,
   view = null,
+  markOrigin = true,
 }: {
   origin: { lat: number; lng: number }
   churches: Church[] // the whole index — matching is the selector's job
@@ -112,6 +113,8 @@ export default function MapView({
   /** A seasonal pill that is on (roráty…): chips are the view's services over its days,
    * the same rows the list shows (Pavol, 4 Dec 2026). */
   view?: ViewSpec | null
+  /** Draw the "you are here" ring: a real position only, never a chosen town's centre. */
+  markOrigin?: boolean
 }) {
   const divRef = useRef<HTMLDivElement>(null)
   // The dog-ear fold cue on a chip reads as "something's here" but its meaning
@@ -189,13 +192,16 @@ export default function MapView({
       maxZoom: 19,
       attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
     }).addTo(map)
-    L.marker([origin.lat, origin.lng], {
-      icon: originIcon(),
-      keyboard: false,
-      interactive: false,
-      // above the chips: a stack drawn over "you are here" hid it (e2e map-mixed-375)
-      zIndexOffset: 10000,
-    }).addTo(map)
+    // a picked town's centre is not "you" — abroad it put a ring over the chips
+    // (Pavol, 2026-12-07)
+    if (markOrigin)
+      L.marker([origin.lat, origin.lng], {
+        icon: originIcon(),
+        keyboard: false,
+        interactive: false,
+        // above the chips: a stack drawn over "you are here" hid it (e2e map-mixed-375)
+        zIndexOffset: 10000,
+      }).addTo(map)
     layerRef.current = L.layerGroup().addTo(map)
     mapRef.current = map
     // test hook (guarded by ?diag): lets the zoomSnap regression e2e assert the

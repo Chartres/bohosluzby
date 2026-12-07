@@ -5,6 +5,9 @@ The web app deploys continuously from `main` (bohosluzby.dravec.org). Store vers
 Format: what a user notices first, then what an agent needs to know.
 
 ## Unreleased (web: live · iOS/Android: next store build)
+- **No "you are here" ring on a chosen town.** Abroad (or after picking a town) the map
+  drew the ring at the town's centre, over the time chips. The ring now marks a real
+  position only. (Pavol, 2026-12-07)
 - **Search by word starts:** "c b" finds České Budějovice, "u n l" Ústí nad Labem, "sv jak"
   the sv. Jakub churches. Each typed word starts the next word of the name, with diacritics
   and dots ignored. (Pavol, 2026-12-07)
