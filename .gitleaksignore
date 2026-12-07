@@ -1,0 +1,2 @@
+# test build command sets Supabase keys to empty values, not a credential
+playwright.config.ts:generic-api-key:47
