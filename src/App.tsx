@@ -62,9 +62,13 @@ const NEARBY_CAP = 120
 const LIST_LIMIT = 20
 
 // First-run intro guide: shown once (localStorage flag), forceable with ?intro=1.
+// Home only: a deep link (/mesto/, /kostel/ — mostly search landings) opens on the
+// times, not under a tour (walk 2026-12-06: 41 of 51 town landers did nothing).
+// The flag stays unset, so their first home visit still gets it.
 const INTRO_SEEN_KEY = 'bohosluzby:introSeen'
-const introInitiallyOpen = (search: string): boolean => {
+const introInitiallyOpen = (search: string, pathname: string): boolean => {
   if (new URLSearchParams(search).get('intro') === '1') return true
+  if (parseRoute(pathname).view !== 'home') return false
   try {
     return !localStorage.getItem(INTRO_SEEN_KEY)
   } catch {
@@ -272,7 +276,7 @@ export default function App() {
   const [dueEntry, setDueEntry] = useState<LedgerEntry | null>(null)
   const [previewDismissed, setPreviewDismissed] = useState(false)
   const dismissedRef = useRef<Set<string>>(new Set())
-  const [introOpen, setIntroOpen] = useState(() => introInitiallyOpen(location.search))
+  const [introOpen, setIntroOpen] = useState(() => introInitiallyOpen(location.search, location.pathname))
   // A church-detail page showing a full-bleed photo hero suppresses the masthead
   // so the image reaches the very top; ChurchDetail reports this per church.
   const [detailHero, setDetailHero] = useState(false)
@@ -946,44 +950,69 @@ export default function App() {
           </div>
         )}
 
-        {!dataError && !loading && !origin && geoDenied && index && (
-          <section className={`mt-10 ${gutter}`}>
-            <h2 className="font-display text-xl font-semibold">
-              {isNative && geoFail === 'deadline' && locating ? t('no_geo_title_slow') : t('no_geo_title')}
-            </h2>
-            <p className="mt-2 max-w-prose text-ink-faded">{t('no_geo_body')}</p>
-            <p className="mt-2 max-w-prose text-ink-faded">
-              {/* each failure gets ITS OWN way out — "unblock in the browser" is
-                  wrong advice when the phone's location services are off */}
-              {t(geoFailKey(geoFail, isNative, locating))}
-              <button
-                type="button"
-                className="-my-2 inline-block px-1 py-2 underline decoration-hairline underline-offset-2 hover:text-ink"
-                onClick={() => {
-                  setGeoDenied(false)
-                  locate() // re-runs the permission check — no reload needed
-                }}
-              >
-                {t('retry')}
-              </button>
-              {t('geo_fail_tail')}
-            </p>
-            {/* the no-location path is first-class: the big towns are one tap away */}
-            <div role="group" aria-label={t('popular_cities')} className="mt-3 flex flex-wrap gap-2">
-              {popularCities.map((c) => (
+        {!dataError && !loading && !origin && geoDenied && index && (() => {
+          // each failure gets ITS OWN way out — "unblock in the browser" is
+          // wrong advice when the phone's location services are off
+          const fix = (
+            <>
+              <p className="mt-2 max-w-prose text-ink-faded">{t('no_geo_body')}</p>
+              <p className="mt-2 max-w-prose text-ink-faded">
+                {t(geoFailKey(geoFail, isNative, locating))}
                 <button
-                  key={c.slug}
                   type="button"
-                  className="min-h-11 rounded-full border border-hairline px-4 text-sm hover:border-ink"
-                  onClick={() => pickCity(c)}
+                  className="-my-2 inline-block px-1 py-2 underline decoration-hairline underline-offset-2 hover:text-ink"
+                  onClick={() => {
+                    setGeoDenied(false)
+                    locate() // re-runs the permission check — no reload needed
+                  }}
                 >
-                  {c.name}
+                  {t('retry')}
                 </button>
-              ))}
-            </div>
-            <SearchPicker index={index} onPickCity={pickCity} onPickChurch={pickChurch} />
-          </section>
-        )}
+                {isNative ? t('geo_fail_tail') : '.'}
+              </p>
+            </>
+          )
+          // the no-location path is first-class: the big towns are one tap away
+          const towns = (
+            <>
+              <div role="group" aria-label={t('popular_cities')} className="mt-3 flex flex-wrap gap-2">
+                {popularCities.map((c) => (
+                  <button
+                    key={c.slug}
+                    type="button"
+                    className="min-h-11 rounded-full border border-hairline px-4 text-sm hover:border-ink"
+                    onClick={() => pickCity(c)}
+                  >
+                    {c.name}
+                  </button>
+                ))}
+              </div>
+              <SearchPicker index={index} onPickCity={pickCity} onPickChurch={pickChurch} />
+            </>
+          )
+          return (
+            <section className={`mt-10 ${gutter}`}>
+              <h2 className="font-display text-xl font-semibold">
+                {isNative && geoFail === 'deadline' && locating ? t('no_geo_title_slow') : t('no_geo_title')}
+              </h2>
+              {/* web (walk 2026-12-06): a refused prompt is rarely undone in browser
+                  settings — the town search comes first, the settings steps after.
+                  Native keeps the steps first: there the phone setting is the fix. */}
+              {isNative ? (
+                <>
+                  {fix}
+                  {towns}
+                </>
+              ) : (
+                <>
+                  <p className="mt-2 max-w-prose text-ink-faded">{t('geo_search_lead')}</p>
+                  {towns}
+                  <div className="mt-6">{fix}</div>
+                </>
+              )}
+            </section>
+          )
+        })()}
 
         {!dataError && picking && index && (
           <section className="mt-10">
