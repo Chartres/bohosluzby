@@ -1,4 +1,4 @@
-Novinky ve verzi 1.7.1:
-• Tlačítko „roráty“ funguje i na mapě: ukáže jen kostely s roráty v příštích sedmi dnech a čas nejbližších.
-• Nahoře v aplikaci je pruh vitráže v liturgické barvě dne, každý den s jiným sklem. V adventu fialový.
+Novinky ve verzi 1.7.2:
+• Hledání podle začátků slov: „č b“ najde České Budějovice, „u n l“ Ústí nad Labem, „sv jak“ kostely sv. Jakuba.
+• Odkaz na kostel, který vám někdo pošle, se otevře bez žádosti o polohu.
 Data z rejstříku bohoslužeb České biskupské konference a z ohlášek farností.
