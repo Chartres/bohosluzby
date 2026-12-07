@@ -162,16 +162,28 @@ export function searchPlaces(
 ): SearchResult[] {
   const q = fold(query.trim())
   if (q.length < 2) return []
-  const starts = (name: string) => Number(fold(name).startsWith(q))
+  // "c b" / "č. b." / "ces bud" → České Budějovice: with several typed words, each
+  // starts the next word of the name, in order (Pavol, 2026-12-07)
+  const tokens = q.split(/[\s.]+/).filter(Boolean)
+  const words = (s: string) => fold(s).split(/[^a-z0-9]+/).filter(Boolean)
+  const wordHit = (s: string) => {
+    if (tokens.length < 2) return false
+    const w = words(s)
+    for (let i = 0; i + tokens.length <= w.length; i++)
+      if (tokens.every((t, j) => w[i + j].startsWith(t))) return true
+    return false
+  }
+  const hit = (s: string) => fold(s).includes(q) || wordHit(s)
+  const starts = (name: string) => Number(fold(name).startsWith(q) || (wordHit(name) && words(name)[0].startsWith(tokens[0])))
   const cityHits = cities
-    .filter((c) => fold(c.name).includes(q))
+    .filter((c) => hit(c.name))
     .sort((a, b) => starts(b.name) - starts(a.name) || b.count - a.count)
     .slice(0, 4)
     .map((city): SearchResult => ({ kind: 'city', name: cityLabel(city), city }))
-  const inName = (c: Church) => Number(fold(c.name).includes(q))
+  const inName = (c: Church) => Number(fold(c.name).includes(q) || wordHit(c.name))
   const churchHits = churches
     // name + city + website host, so "kcmt" finds http://www.kcmt.cz
-    .filter((c) => fold(`${c.name} ${c.city} ${c.www ?? ''}`).includes(q))
+    .filter((c) => fold(`${c.name} ${c.city} ${c.www ?? ''}`).includes(q) || wordHit(c.name) || wordHit(c.city))
     .sort(
       (a, b) =>
         starts(b.name) - starts(a.name) ||

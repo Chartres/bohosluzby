@@ -128,6 +128,21 @@ describe('searchPlaces — unified church + city typeahead', () => {
     expect(r[0]).toMatchObject({ kind: 'city', name: 'České Budějovice' })
   })
 
+  // Pavol, 2026-12-07: "c b" should find České Budějovice — each typed word is the
+  // start of the next word in the name, diacritics and dots ignored.
+  it('word prefixes: "c b", "č. b.", "ces bud" → České Budějovice first', () => {
+    for (const q of ['c b', 'C B', 'č. b.', 'ces bud', 'c bud'])
+      expect(searchPlaces(cities, index, q)[0], q).toMatchObject({ kind: 'city', name: 'České Budějovice' })
+  })
+  it('word prefixes are in order and consecutive', () => {
+    expect(searchPlaces(cities, index, 'b c').some((r) => r.name === 'České Budějovice')).toBe(false)
+    expect(searchPlaces(cities, index, 't n v')[0]).toMatchObject({ kind: 'city', name: 'Týn nad Vltavou' })
+    expect(searchPlaces(cities, index, 't v').some((r) => r.name === 'Týn nad Vltavou')).toBe(false)
+  })
+  it('word prefixes reach churches through their town ("c b" lists the ČB church)', () => {
+    expect(searchPlaces(cities, index, 'c b').some((r) => r.kind === 'church' && r.church.id === '1')).toBe(true)
+  })
+
   it('finds churches by name ("tyn" → Matky Boží před Týnem) after city matches', () => {
     const r = searchPlaces(cities, index, 'tyn')
     expect(r.map((x) => [x.kind, x.name])).toEqual([

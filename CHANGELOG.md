@@ -5,6 +5,9 @@ The web app deploys continuously from `main` (bohosluzby.dravec.org). Store vers
 Format: what a user notices first, then what an agent needs to know.
 
 ## Unreleased (web: live · iOS/Android: next store build)
+- **Search by word starts:** "c b" finds České Budějovice, "u n l" Ústí nad Labem, "sv jak"
+  the sv. Jakub churches. Each typed word starts the next word of the name, with diacritics
+  and dots ignored. (Pavol, 2026-12-07)
 - **A shared church link no longer asks for your location.** The prompt waits until you
   go to the list. 5 of 11 real `geo_denied` visitors (28 days to 6 Dec) had just opened a
   church link.
