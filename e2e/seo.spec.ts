@@ -107,7 +107,7 @@ test('P7: /vanoce/ and /advent/ town pages are honest, dated and have a Markdown
   await expect(page.locator('main')).toContainText('bohosluzby.cirkev.cz')
   await page.screenshot({ path: 'e2e/shots/p7-vanoce-praha-390.png' })
   await page.locator('details.missing summary').click()
-  await expect(page.locator('details.missing li').first()).toContainText('rozpis zatím farnost nezveřejnila')
+  await expect(page.locator('details.missing li').first()).toContainText('v rejstříku ČBK zatím bez vánočního rozpisu')
   await page.screenshot({ path: 'e2e/shots/p7-vanoce-praha-390-missing.png' })
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
 
