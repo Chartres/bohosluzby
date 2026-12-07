@@ -19,8 +19,15 @@ concurrency:
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
-  test:
-    runs-on: ubuntu-latest
+  # typecheck, test, build and e2e: the shared flywheel gate (github.com/Chartres/flywheel-ci)
+  gate:
+    uses: Chartres/flywheel-ci/.github/workflows/web-gate.yml@main
+    secrets: inherit
+
+  # the web deploy artifact and the release-mobile / listing checks, on top of the gate
+  site:
+    needs: gate
+    runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@v4
         with:
@@ -32,8 +39,6 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npm run typecheck
-      - run: npm test
       # release-mobile kit (flywheel docs/standards/release-mobile.md): its own tests,
       # the store listing within Play's limits, and the target-API gate
       - run: node --test scripts/*.test.mjs
@@ -108,7 +113,7 @@ jobs:
           ls -la app/build/outputs/apk/debug/
 
   deploy:
-    needs: test
+    needs: site
     if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
     permissions:

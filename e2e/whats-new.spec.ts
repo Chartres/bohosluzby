@@ -4,13 +4,16 @@ import { test, expect, type Page } from '@playwright/test'
 import { FIXED_NOW, INDEX, PRAGUE, SHARD_50_14 } from './fixtures'
 import { readFileSync } from 'node:fs'
 
-const release = JSON.parse(readFileSync('whats-new.json', 'utf8')) as { version: string; items: { text: string; media: string }[] }
+const release = JSON.parse(readFileSync('whats-new.json', 'utf8')) as { version: string; items: { text: string; media: string; from?: string }[] }
+// an item's `from` holds the whole sheet back until that day (#118), so the clock starts on the latest one
+const latestFrom = release.items.map((i) => i.from).filter(Boolean).sort().pop()
+const NOW = latestFrom && new Date(`${latestFrom}T09:00:00Z`) > FIXED_NOW ? new Date(`${latestFrom}T09:00:00Z`) : FIXED_NOW
 
 test.use({ geolocation: PRAGUE, permissions: ['geolocation'], viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 })
 
 /** data mocks without mockData's storage seeding: these tests set the storage themselves */
 async function setup(page: Page, seed: Record<string, string>) {
-  await page.clock.install({ time: FIXED_NOW })
+  await page.clock.install({ time: NOW })
   await page.route('**/data/churches.json', (route) => route.fulfill({ json: INDEX }))
   await page.route('**/data/services/*.json', (route) =>
     /50-14\.json/.test(route.request().url()) ? route.fulfill({ json: SHARD_50_14 }) : route.fulfill({ status: 404, body: 'not found' }),
@@ -35,7 +38,7 @@ test('an older version seen: the sheet shows once, one tap closes it, a reload s
   await expect(sheet(page).locator('iframe')).toHaveCount(release.items.length)
   await expect(sheet(page).locator('iframe').first()).toHaveAttribute('src', release.items[0].media)
   // the animation loads inside its sandboxed frame
-  await expect(page.frameLocator('.fw-wn iframe').first().getByText('připomenout')).toBeVisible()
+  await expect(page.frameLocator('.fw-wn iframe').first().getByText('Kam na mši')).toBeVisible()
   await page.evaluate(() => document.fonts.ready.then(() => undefined))
   await page.screenshot({ path: 'e2e/shots/whats-new-390.png' })
 
