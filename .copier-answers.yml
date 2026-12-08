@@ -1,0 +1,9 @@
+# Written by Copier from the flywheel hub (templates/README.md). Change an answer with
+# `copier update --data <key>=<value>`, not by editing this file.
+_commit: deploy-2026-12-08-14
+_src_path: https://github.com/letokruh/flywheel.git
+kind: web
+lang: cs
+license: MIT
+name: Bohoslužby
+slug: bohosluzby
