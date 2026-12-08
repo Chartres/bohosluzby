@@ -1,5 +1,15 @@
+# Flywheel Standard — canonical CI gate (Flywheel Standard §2).
+# The gate itself lives in the public repo Chartres/flywheel-ci (web-gate.yml). Every web
+# product calls it, so the Ubuntu image, the Playwright install and the guards change there,
+# once, and reach every product on its next run (decided 7 Dec 2026, after the 26.04 move
+# broke Playwright 1.60 in every stamped copy). Changes to the gate go through a PR there;
+# its self-test runs the gate on a fixture app first.
+#
+# Deploy is NOT here: web products are deployed by Cloudflare Pages' Git integration
+# (hub workflow `connect-pages`). Product-specific jobs (a deploy, a data check) go below
+# as their own jobs with `needs: gate`.
 name: CI
-
+# Minutes (docs/standards/runners.md): PRs and main only, so a branch push doesn't run twice.
 on:
   push:
     branches: [main]
@@ -11,18 +21,24 @@ permissions:
   pages: write
   id-token: write
 
-# One lane per ref: a PR push supersedes its own older run, never main's. (A
-# single shared 'pages' group with cancel-in-progress let a PR run and a main
-# deploy cancel or queue behind each other.) The deploy job keeps its own lane.
+# Per ref, and never cancel a run on main: one shared group let a PR push cancel main's
+# deploy (autoskola, Oct 2026). A newer push to a PR still supersedes the older run.
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
-  # typecheck, test, build and e2e: the shared flywheel gate (github.com/Chartres/flywheel-ci)
+  # ---------- node / vite-react / svelte web apps ----------
+  # gitleaks (blocking), npm ci, then typecheck · test · build if defined, the analytics guard
+  # on main if scripts/check-analytics.mjs exists, Playwright if playwright.config.* exists;
+  # Trivy, Semgrep, zizmor and axe report to the job summary (report-only in v1).
   gate:
+    # @v1: a moving tag on the latest v1.x.y; v2 arrives as a Dependabot PR (github-actions
+    # ecosystem in .github/dependabot.yml) that runs the new gate here before it merges.
     uses: letokruh/flywheel-ci/.github/workflows/web-gate.yml@v1
-    secrets: inherit
+    secrets: inherit # the shared flywheel-core env: VITE_SUPABASE_URL, VITE_SUPABASE_PUBLISHABLE_KEY
+    # with:
+    #   working-directory: app # if package.json is not at the repo root
 
   # the web deploy artifact and the release-mobile / listing checks, on top of the gate
   site:
@@ -88,6 +104,7 @@ jobs:
   # Debug build, no signing, no upload; the signed release lives in
   # release-android.yml.
   android:
+    needs: gate
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7

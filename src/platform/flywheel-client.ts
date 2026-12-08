@@ -42,6 +42,17 @@ export interface FlywheelClientConfig {
   now?: () => string
   /** True for automated browsers (CI, audits, Playwright, crawlers). Default: isAutomatedBrowser(navigator). Their events are dropped. */
   isAutomated?: () => boolean
+  /** One fixed-choice question after the core task. Off unless set (docs/standards/signals-contract.md, "Intercept"). */
+  intercept?: InterceptConfig
+}
+
+export interface InterceptConfig {
+  /** Question id, e.g. 'almost_stopped': lowercase letters, digits, _ (≤ 40). */
+  id: string
+  /** Answer ids the product shows as buttons, same format. No free text, so nothing personal is sent. */
+  options: readonly string[]
+  /** Ask one device at most once in this many days. Default 30. */
+  everyDays?: number
 }
 
 export interface EventRow {
@@ -136,6 +147,9 @@ export interface FlywheelClient {
   signInWithEmail(email: string): Promise<void>
   signInWithGoogle(): Promise<void>
   signOut(): Promise<void>
+  /** ask(): show the question now? True at most once per device per everyDays; the same answer
+   * for the rest of the page. answer(): send the chosen option id, once, after ask() was true. */
+  intercept: { ask(): boolean; answer(option: string): void }
 }
 
 // Headless browsers and crawlers that run JS (Googlebot renders every page with
@@ -194,8 +208,41 @@ export function createFlywheelClient(config: FlywheelClientConfig): FlywheelClie
     insert('events', buildEventRow(app, event, p, resolveIds(storage), flywheelUid, now()))
   }
 
+  // ponytail: the cap lives next to fw:vid in the same storage; a server-side cap needs a read path the anon role does not have.
+  const q = config.intercept
+  const ID = /^[a-z0-9_]{1,40}$/
+  const interceptOn = !!q && ID.test(q.id) && q.options.length > 0 && q.options.every((o) => ID.test(o))
+  let shown: boolean | undefined
+  let answered = false
+  const ask = (): boolean => {
+    if (shown !== undefined) return shown
+    shown = false
+    if (!interceptOn || !supabase || automated) return shown
+    const key = `fw:ask:${q!.id}`
+    try {
+      const s = storage ?? globalStorage('localStorage')
+      if (!s) return shown // no place to keep the cap: do not ask on every page
+      const last = Date.parse(s.getItem(key) ?? '')
+      const at = Date.parse(now())
+      if (last && at - last < (q!.everyDays ?? 30) * 864e5) return shown
+      s.setItem(key, now())
+      shown = true
+    } catch {
+      // blocked site data: stay quiet
+    }
+    return shown
+  }
+
   return {
     track,
+    intercept: {
+      ask,
+      answer: (option) => {
+        if (!shown || answered || !q!.options.includes(option)) return
+        answered = true
+        track('feedback_given', { intercept: q!.id, answer: option })
+      },
+    },
     conversion: (props = {}) => track('conversion', props),
     identify: (uid) => {
       flywheelUid = uid

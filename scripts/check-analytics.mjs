@@ -1,9 +1,16 @@
 #!/usr/bin/env node
-// Analytics bundle guard — run it in the deploy job right before the upload, on the exact dist that ships:
+// Analytics bundle guard — vendor as scripts/check-analytics.mjs and run it in
+// the deploy job right before the upload, on the exact dist that ships:
+//
 //   - run: node scripts/check-analytics.mjs dist # flywheel:analytics-guard
-// Fails the deploy when the built JS carries no Supabase URL, i.e. the build ran without VITE_SUPABASE_URL.
+//
+// Fails the deploy when the built JS carries no Supabase URL, i.e. the build
+// ran without VITE_SUPABASE_URL. zbrojni-kviz's e2e step rebuilt dist without
+// the secrets and that build was deployed: no events from 6 Jul to 19 Oct.
+// The flywheel fleet audit flags deploy workflows without this step.
+
 import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import path from 'node:path';
 
 function jsFiles(dir) {
