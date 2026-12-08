@@ -98,6 +98,7 @@ jobs:
         if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
         with:
           path: dist
+          include-hidden-files: true # public/.well-known/security.txt
 
   # The Android shell must keep compiling on every change — an unbuildable
   # android/ dir is exactly the silent rot §14 of the iOS standard warns about.

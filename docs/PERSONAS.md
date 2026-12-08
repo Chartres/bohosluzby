@@ -47,6 +47,9 @@ language filter is the one control he must find.
   3. Open filtry → set **jazyk: anglicky**.
   4. List narrows to English masses; pick one mid-morning.
   5. Detail → "do kalendáře" (ICS) so it's on his phone calendar with the address.
+- **Phone note (live walk 2026-12-08):** at 390 px the filter sheet stays open after a choice; the
+  list is behind its backdrop until she taps outside ("Zavřít filtry"). `personas.spec.ts` runs at
+  desktop width, where this does not arise.
 - **Done:** one English Sunday mass in his calendar, address attached.
 - **Watch for:** language list only offers languages that actually exist nearby (no dead
   options); ICS carries the right local time; filter + den compose in the URL (shareable
