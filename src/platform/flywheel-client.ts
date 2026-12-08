@@ -81,10 +81,20 @@ export interface FeedbackRow {
 // SecurityError, and getItem/setItem may throw too. Then the ids live in memory for the page's
 // lifetime: stable within the visit, never one shared 'anon' id for every such visitor.
 const memoryIds = new Map<string, string>()
+
+// crypto.randomUUID is missing on iOS 15.0–15.3 and on plain-http pages; getRandomValues is not.
+function newId(): string {
+  if (typeof crypto.randomUUID === 'function') return crypto.randomUUID()
+  const b = crypto.getRandomValues(new Uint8Array(16))
+  b[6] = (b[6] & 0x0f) | 0x40
+  b[8] = (b[8] & 0x3f) | 0x80
+  const h = Array.from(b, (x) => x.toString(16).padStart(2, '0')).join('')
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`
+}
 function memoryId(key: string): string {
   let v = memoryIds.get(key)
   if (!v) {
-    v = crypto.randomUUID()
+    v = newId()
     memoryIds.set(key, v)
   }
   return v
@@ -105,7 +115,7 @@ function readId(storage: Storage | undefined, key: string): string {
     if (!storage) return memoryId(key)
     let v = storage.getItem(key)
     if (!v) {
-      v = crypto.randomUUID()
+      v = newId()
       storage.setItem(key, v)
     }
     return v
