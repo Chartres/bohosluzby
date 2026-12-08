@@ -26,7 +26,7 @@ concurrency:
 
 jobs:
   photos:
-    if: github.repository == 'Chartres/bohosluzby'
+    if: github.repository == 'letokruh/bohosluzby'
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:

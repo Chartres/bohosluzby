@@ -49,7 +49,7 @@ permissions:
 
 jobs:
   ios:
-    if: github.repository == 'Chartres/bohosluzby'
+    if: github.repository == 'letokruh/bohosluzby'
     runs-on: macos-15
     timeout-minutes: 75
     env:
