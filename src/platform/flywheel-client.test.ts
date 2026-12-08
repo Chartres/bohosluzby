@@ -50,6 +50,21 @@ describe('resolveIds', () => {
   })
 })
 
+// iOS 15.0–15.3 and plain-http pages have crypto.getRandomValues but no crypto.randomUUID.
+describe('resolveIds without crypto.randomUUID', () => {
+  const real = crypto.randomUUID
+  afterEach(() => {
+    Object.defineProperty(crypto, 'randomUUID', { value: real, configurable: true, writable: true })
+  })
+  it('still makes a v4-shaped id per visitor', () => {
+    Object.defineProperty(crypto, 'randomUUID', { value: undefined, configurable: true, writable: true })
+    const a = resolveIds(memStorage()).visitor_id
+    const b = resolveIds(memStorage()).visitor_id
+    expect(a).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/)
+    expect(a).not.toBe(b)
+  })
+})
+
 // Blocked site data (private mode, a strict browser setting): reading window.localStorage or
 // sessionStorage throws a SecurityError. The client must not throw, and must not fold every such
 // visitor into one 'anon' id: it keeps a random id in memory for the page's lifetime.
