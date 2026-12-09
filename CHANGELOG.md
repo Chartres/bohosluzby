@@ -5,6 +5,9 @@ The web app deploys continuously from `main` (bohosluzby.dravec.org). Store vers
 Format: what a user notices first, then what an agent needs to know.
 
 ## Unreleased (web: live · iOS/Android: next store build)
+- **On a phone, picking a day, time, distance or language closes the filter sheet** and the
+  list shows the result at once. The on/off filters (jen mše, bezbariérové, řeckokatolické)
+  still combine and close with hotovo. (Pavol, 2026-12-08)
 - **Search by word starts:** "c b" finds České Budějovice, "u n l" Ústí nad Labem, "sv jak"
   the sv. Jakub churches. Each typed word starts the next word of the name, with diacritics
   and dots ignored. (Pavol, 2026-12-07)

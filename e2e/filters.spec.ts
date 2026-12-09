@@ -71,7 +71,7 @@ test('okruh: distance filter narrows the list to walking range', async ({ page, 
   await expect(page.getByText('kostel sv. Ludmily')).toBeVisible()
 })
 
-test('375px: one pill row; the ordo sheet opens as a bottom sheet and closes with hotovo', async ({
+test('375px: one pill row; a one-of choice closes the bottom sheet, on/off filters keep it open until hotovo', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 375, height: 812 })
@@ -83,14 +83,23 @@ test('375px: one pill row; the ordo sheet opens as a bottom sheet and closes wit
   await expect(page.getByRole('button', { name: 'večer' })).not.toBeVisible()
   await shot(page, 'filters-mobile-375')
 
-  // open → grouped controls in a dialog; picks show on the pills
+  // open → grouped controls in a dialog. Picking one of a set (den, kdy, okruh,
+  // jazyk) is the whole answer: the sheet closes and the list shows it (Pavol,
+  // live walk 8 Dec: the sheet stayed open over the list after a choice)
   await openControls(page)
-  await expect(page.getByRole('dialog', { name: 'Den a filtry' })).toBeVisible()
+  const dialog = page.getByRole('dialog', { name: 'Den a filtry' })
+  await expect(dialog).toBeVisible()
   await page.getByRole('button', { name: 'večer' }).click()
+  await expect(dialog).not.toBeVisible()
+  await expect(page.getByRole('button', { name: /^kdy: večer/ })).toBeVisible()
+
+  // on/off filters combine, so those keep the sheet open until hotovo
+  await openControls(page)
   await page.getByRole('button', { name: 'bezbariérové' }).click()
+  await expect(dialog).toBeVisible()
   await shot(page, 'filters-mobile-375-open')
   await page.getByRole('button', { name: 'hotovo' }).click()
-  await expect(page.getByRole('dialog', { name: 'Den a filtry' })).not.toBeVisible()
+  await expect(dialog).not.toBeVisible()
   await expect(page.getByRole('button', { name: /^kdy: večer/ })).toBeVisible()
   await expect(page.getByRole('button', { name: /^co: filtry \(1\)/ })).toBeVisible()
   await shot(page, 'filters-mobile-375-summary')

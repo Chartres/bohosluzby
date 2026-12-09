@@ -185,11 +185,11 @@ test('map mode: filter sheet opens ABOVE the map (leaflet z-index regression)', 
   const sheet = page.getByRole('dialog', { name: 'Den a filtry' })
   await expect(sheet).toBeVisible()
   await expect(sheet.getByRole('button', { name: 'večer' })).toBeVisible()
-  await sheet.getByRole('button', { name: 'večer' }).click() // actually tappable, not occluded
-  await expect(page.getByRole('button', { name: /^kdy: večer/ })).toBeVisible()
   await shot(page, 'map-sheet-375')
-  await sheet.getByRole('button', { name: 'hotovo' }).click()
+  await sheet.getByRole('button', { name: 'večer' }).click() // actually tappable, not occluded
+  // a one-of choice closes the sheet back onto the map
   await expect(sheet).not.toBeVisible()
+  await expect(page.getByRole('button', { name: /^kdy: večer/ })).toBeVisible()
 })
 
 // Pavol, 2026-10-25: the "+N" superscript rose out of the chip box. Every count mark
