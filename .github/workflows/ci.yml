@@ -106,6 +106,7 @@ jobs:
   # release-android.yml.
   android:
     needs: gate
+    if: github.event_name != 'pull_request' # after merge (one pipeline, fast gate: flywheel FLYWHEEL-STANDARD §2); a red main alerts via lake redalert
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
