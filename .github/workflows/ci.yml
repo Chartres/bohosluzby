@@ -18,8 +18,6 @@ on:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 # Per ref, and never cancel a run on main: one shared group let a PR push cancel main's
 # deploy (autoskola, Oct 2026). A newer push to a PR still supersedes the older run.
@@ -86,19 +84,12 @@ jobs:
             echo "::error::regex lookbehind in the bundle — breaks iOS < 16.4"
             exit 1
           fi
-      # analytics bundle guard on the exact dist we upload: a build without the
-      # Supabase secrets would deploy an app that sends no events. Nothing may
-      # rebuild dist between this step and the upload.
+      # analytics bundle guard: a build without the Supabase secrets would ship an
+      # app that sends no events. (Cloudflare Pages builds the deployed copy with the
+      # same env, set on the project by the hub's connect-pages workflow.)
       - name: Analytics config in the bundle
         if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
         run: node scripts/check-analytics.mjs dist # flywheel:analytics-guard
-      # workflow_dispatch deploys too — the refresh-data workflow pushes with
-      # GITHUB_TOKEN (which can't fire the push trigger) and then dispatches this
-      - uses: actions/upload-pages-artifact@v5
-        if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
-        with:
-          path: dist
-          include-hidden-files: true # public/.well-known/security.txt
 
   # The Android shell must keep compiling on every change — an unbuildable
   # android/ dir is exactly the silent rot §14 of the iOS standard warns about.
@@ -131,34 +122,3 @@ jobs:
           ./gradlew --no-daemon assembleDebug
           ls -la app/build/outputs/apk/debug/
 
-  deploy:
-    needs: site
-    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write # the release tag below
-      pages: write
-      id-token: write
-    concurrency:
-      group: pages
-      cancel-in-progress: false # never kill a deploy halfway
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - id: deployment
-        uses: actions/deploy-pages@v5
-      # FLYWHEEL-STANDARD §5: tag the deployed commit deploy-<yyyy-mm-dd>[-n] (UTC). Same logic as
-      # flywheel scripts/release-tag.sh deploy; never moves a tag, a re-run adds none. A tag pushed
-      # with GITHUB_TOKEN triggers no workflow.
-      - uses: actions/checkout@v7
-      - name: Tag the deployed commit
-        if: github.event_name == 'push' # data-refresh dispatches are not releases
-        run: |
-          remote=$(git ls-remote --tags origin)
-          awk -v s="$GITHUB_SHA" '$1==s && $2 ~ /^refs\/tags\/deploy-/ {f=1} END {exit !f}' <<<"$remote" && exit 0
-          base=deploy-$(date -u +%F)
-          n=$(grep -cE "refs/tags/$base(-[0-9]+)?$" <<<"$remote" || true)
-          name=$base; [ "$n" -gt 0 ] && name=$base-$((n + 1))
-          git push origin "$GITHUB_SHA:refs/tags/$name"
-          echo "tagged $name"

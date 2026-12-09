@@ -15,7 +15,7 @@ on:
 
 permissions:
   contents: write
-  actions: write # dispatch ci.yml after the data push (GITHUB_TOKEN pushes don't trigger it)
+  actions: write # dispatch ci.yml after the data push (GITHUB_TOKEN pushes don't trigger it); Cloudflare Pages deploys the push
   issues: write # "Raise an issue when the refresh dies"
 
 concurrency:
@@ -75,8 +75,8 @@ jobs:
             # rebase the one data commit onto current main before pushing
             git pull --rebase origin main
             git push
-            # GITHUB_TOKEN pushes don't fire the push trigger — dispatch CI so
-            # the fresh data actually deploys (ci.yml deploys dispatch runs on main)
+            # GITHUB_TOKEN pushes don't fire the push trigger — dispatch CI so the
+            # fresh data is checked (Cloudflare Pages deploys the push itself)
             curl -sS -X POST \
               -H "Authorization: Bearer ${{ secrets.GITHUB_TOKEN }}" \
               -H "Accept: application/vnd.github+json" \
