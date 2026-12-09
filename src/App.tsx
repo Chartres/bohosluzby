@@ -1705,6 +1705,13 @@ function OrdoControls({
 }) {
   const [open, setOpen] = useState(false)
   const narrow = useNarrow()
+  // On a phone the sheet covers the list. A one-of pick (den, kdy, okruh,
+  // jazyk) is the whole answer, so it closes the sheet and the list shows the
+  // result; on/off filters combine, so those leave it open for hotovo.
+  const pick = (apply: () => void) => {
+    apply()
+    if (narrow) setOpen(false)
+  }
   useEffect(() => {
     if (!open) return
     const onKey = (e: KeyboardEvent) => {
@@ -1774,9 +1781,9 @@ function OrdoControls({
       <p className="rubric mt-2 text-ink-faded">{t('day_group').toLowerCase()}</p>
       <DayPicker
         day={feastOn ? -1 : day}
-        onChange={onDay}
+        onChange={(d) => pick(() => onDay(d))}
         now={now}
-        feast={feast && onFeast ? { label: feastLabel(feast), on: feastOn, toggle: () => onFeast(!feastOn) } : undefined}
+        feast={feast && onFeast ? { label: feastLabel(feast), on: feastOn, toggle: () => pick(() => onFeast(!feastOn)) } : undefined}
       />
       <p className="rubric mt-2 text-ink-faded">{t('rubric_when')}</p>
       <div
@@ -1796,7 +1803,7 @@ function OrdoControls({
               className={`${toggleCls(cas === band)}${past ? ' opacity-40' : ''}`}
               style={toggleStyle(cas === band)}
               title={past ? t('band_past_title') : undefined}
-              onClick={() => onCas(cas === band ? null : band)}
+              onClick={() => pick(() => onCas(cas === band ? null : band))}
             >
               {bandLabel(band)}
             </button>
@@ -1816,7 +1823,7 @@ function OrdoControls({
           <select
             aria-label={t('around_time_aria')}
             value={around ?? ''}
-            onChange={(e) => onCas(e.target.value || null)}
+            onChange={(e) => pick(() => onCas(e.target.value || null))}
             className="-my-2 cursor-pointer border-0 border-b border-hairline bg-transparent py-2 font-sans text-base font-semibold tabular-nums"
             style={around ? { color: 'var(--season)' } : undefined}
           >
@@ -1844,7 +1851,7 @@ function OrdoControls({
             aria-pressed={filters.maxKm === km}
             className={toggleCls(filters.maxKm === km)}
             style={toggleStyle(filters.maxKm === km)}
-            onClick={() => onChange({ ...filters, maxKm: filters.maxKm === km ? null : km })}
+            onClick={() => pick(() => onChange({ ...filters, maxKm: filters.maxKm === km ? null : km }))}
           >
             {withinKmLabel(km)}
           </button>
@@ -1853,7 +1860,7 @@ function OrdoControls({
           type="button"
           aria-pressed={filters.maxKm === null}
           className={toggleCls(false)}
-          onClick={() => onChange({ ...filters, maxKm: null })}
+          onClick={() => pick(() => onChange({ ...filters, maxKm: null }))}
         >
           {t('any_distance')}
         </button>
@@ -1895,7 +1902,7 @@ function OrdoControls({
           <select
             aria-label={t('lang_select_aria')}
             value={filters.lang ?? ''}
-            onChange={(e) => onChange({ ...filters, lang: e.target.value || null })}
+            onChange={(e) => pick(() => onChange({ ...filters, lang: e.target.value || null }))}
             className={`-my-2 max-w-44 cursor-pointer border-0 border-b border-hairline bg-transparent py-3.5 font-sans text-base font-semibold ${
               filters.lang ? '' : 'text-ink-faded'
             }`}
