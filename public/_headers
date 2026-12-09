@@ -1,0 +1,5 @@
+# Cloudflare Pages response headers. GitHub Pages sent Access-Control-Allow-Origin: * on
+# every file; the native apps (OTA data refresh, src/lib/dataStore.ts) and embed.js on parish
+# sites fetch /data and /embed cross-origin and need it.
+/*
+  Access-Control-Allow-Origin: *
