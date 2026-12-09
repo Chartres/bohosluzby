@@ -1,8 +1,9 @@
-import { afterEach, describe, expect, it, beforeEach } from 'vitest'
+import { afterEach, describe, expect, it, beforeEach, vi } from 'vitest'
 import {
   buildEventRow,
   createFlywheelClient,
   isAutomatedBrowser,
+  isPreviewHost,
   referrerHost,
   resolveIds,
   TAXONOMY,
@@ -154,6 +155,30 @@ describe('createFlywheelClient', () => {
     c.conversion()
     c.feedback({ sean_ellis: 'very' })
     expect(inserts).toHaveLength(0)
+  })
+
+  // 2026-12-09: every PR gets a preview URL (FLYWHEEL-STANDARD §2). Opening one must not count as a
+  // visit in prod. Cloudflare Pages previews are <hash-or-branch>.<project>.pages.dev; the project's
+  // own <project>.pages.dev and custom domains are production.
+  it('isPreviewHost: a Cloudflare Pages preview subdomain is a preview; production hosts are not', () => {
+    expect(isPreviewHost('3f2a9c1e.metro-3q1.pages.dev')).toBe(true)
+    expect(isPreviewHost('bohosluzby-pr12.previews.pages.dev')).toBe(true)
+    expect(isPreviewHost('metro-3q1.pages.dev')).toBe(false)
+    expect(isPreviewHost('metro.dravec.org')).toBe(false)
+    expect(isPreviewHost('a.b.dravec.org')).toBe(false)
+    expect(isPreviewHost('')).toBe(false)
+  })
+
+  it('records nothing on a preview host by default', () => {
+    vi.stubGlobal('location', { hostname: '3f2a9c1e.metro-3q1.pages.dev' })
+    try {
+      const { sb, inserts } = fakeSupabase()
+      const c = createFlywheelClient({ app: 'zk', supabase: sb, storage, now: () => NOW })
+      c.track('page_view')
+      expect(inserts).toHaveLength(0)
+    } finally {
+      vi.unstubAllGlobals()
+    }
   })
 
   // 2026-10-27 (autoskola): 114 one-shot "visitors" in two hours on 4 Oct — a JS-running crawler or

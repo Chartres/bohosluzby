@@ -40,7 +40,7 @@ export interface FlywheelClientConfig {
   storage?: Storage
   /** Injectable clock for tests. */
   now?: () => string
-  /** True for automated browsers (CI, audits, Playwright, crawlers). Default: isAutomatedBrowser(navigator). Their events are dropped. */
+  /** True for automated browsers (CI, audits, Playwright, crawlers). Default: isAutomatedBrowser(navigator). Their events are dropped, as are a preview host's (isPreviewHost). */
   isAutomated?: () => boolean
   /** One fixed-choice question after the core task. Off unless set (docs/standards/signals-contract.md, "Intercept"). */
   intercept?: InterceptConfig
@@ -176,6 +176,14 @@ export function isAutomatedBrowser(nav?: { webdriver?: boolean; userAgent?: stri
   return nav.webdriver === true || (BOT_UA.test(ua) && !PHONE_UA.test(ua))
 }
 
+/** True on a Cloudflare Pages preview (<hash-or-branch>.<project>.pages.dev). <project>.pages.dev and
+ * custom domains are production. Previews are for looking, not for counting (FLYWHEEL-STANDARD §2). */
+export function isPreviewHost(
+  hostname: string = (globalThis as { location?: { hostname?: string } }).location?.hostname ?? '',
+): boolean {
+  return /^[^.]+\.[^.]+\.pages\.dev$/i.test(hostname)
+}
+
 /** Host of the referring page (no path, no query: privacy); '' for none, unparseable, or our own host. */
 export function referrerHost(
   referrer: string = (globalThis as { document?: { referrer?: string } }).document?.referrer ?? '',
@@ -192,7 +200,9 @@ export function referrerHost(
 export function createFlywheelClient(config: FlywheelClientConfig): FlywheelClient {
   const { app, supabase = null, storage } = config
   const now = config.now ?? (() => new Date().toISOString())
-  const automated = (config.isAutomated ?? (() => isAutomatedBrowser(typeof navigator !== 'undefined' ? navigator : undefined)))()
+  const automated =
+    (config.isAutomated ?? (() => isAutomatedBrowser(typeof navigator !== 'undefined' ? navigator : undefined)))() ||
+    isPreviewHost()
   let flywheelUid: string | null = null
 
   const insert = (table: string, row: unknown) => {
