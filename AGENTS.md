@@ -24,7 +24,7 @@ PRERENDER_CHURCHES=1 npm run build && node scripts/check-prerender.mjs   # web d
 ≥22.6 with type stripping (invoked with `--experimental-strip-types`; a no-op on node ≥23), so
 those modules use explicit `.ts` specifiers and import-free helpers (`src/domain/registry.ts`).
 `PRERENDER_CHURCHES=1` adds one static page per church (`/kostel/<id>/`, ~4 000) — the web
-deploy only: GitHub Pages answers a missing path with status 404, which broke every shared and
+deploy only: the host (Cloudflare Pages, as GitHub Pages before) answers a missing path with status 404, which broke every shared and
 .ics church link for crawlers and unfurlers. Native builds leave it off (dist/ is the app bundle).
 No regex lookbehind anywhere (`src/compat.test.ts`, CI bundle scan): the iOS target is 15.0 and
 WebKit < 16.4 can't parse it — one literal blanks the whole app.
@@ -67,11 +67,15 @@ offline. Language values are normalized to Czech lowercase at decode (`normalize
 6. offline (devtools) — footer indicator, list still renders; last known position reused.
 
 ## Release (the finish line — produces a storefront link)
-- **Web** → GitHub Pages at https://bohosluzby.dravec.org. The `deploy` job in
-  `.github/workflows/ci.yml` uploads `dist/` and deploys on every main push (Pages
-  build_type=workflow, cname set via API; DNS CNAME managed outside this repo).
-  Build reads `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY` from repo secrets
-  (set; shared flywheel-core project); the app works fully without them.
+- **Web** → Cloudflare Pages project `bohosluzby` at https://bohosluzby.dravec.org, connected by
+  the hub's `connect-pages` workflow. Cloudflare builds and deploys every push to `main` itself
+  (data-refresh pushes too); every PR gets a preview URL (`<hash>.bohosluzby.pages.dev`, which the
+  signals client does not count). Build command `git fetch --unshallow --quiet || true; npm ci &&
+  npm run build` (Cloudflare clones shallow; `scripts/data-version.mjs` needs the history or every
+  deploy would make the apps refetch the data). Project env: `PRERENDER_CHURCHES=1`,
+  `NODE_VERSION=22`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`; the app works fully
+  without the last two. `public/_headers` keeps `Access-Control-Allow-Origin: *` for the apps'
+  OTA refresh and embed.js. CI runs the same build and checks but deploys nothing.
 - **iOS** → App Store via Capacitor 8 (`ios/`). On GitHub's hosted Macs: Actions → *Release iOS*
   (`.github/workflows/release-ios.yml`, lane `build` = sign + build only, uploads nothing
   (the test), `beta` = TestFlight or `release` = upload + metadata,
