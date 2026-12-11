@@ -20,6 +20,14 @@
 // Applied by data/extract.mjs at transform (so a registry refresh keeps them)
 // and runnable alone on the committed shards: node data/corrections.mjs
 // Corrections for past dates are skipped; their source stays in the log.
+//
+// "standing" (same file) is for what a parish says holds every week, where the registry
+// is years out of date (Stará Bělá's Sunday times, last registry update 2024; feedback
+// #34, 9 Dec 2026), and for a website the registry lacks (Emauzy, feedback #35):
+//   www:  the church's website (index row[7] and the shard's www contact);
+//   days + set: the registry's weekly rows on those days (registry digits) are replaced
+//         by `set`, ["HH:MM", type, note?, lang?]; a row that also runs on other days
+//         keeps those. Applied before the dated corrections, so those still apply on top.
 import { readFileSync, writeFileSync, readdirSync } from 'node:fs'
 import { parseNote } from '../src/domain/notes.ts'
 import { dirname } from 'node:path'
@@ -27,6 +35,41 @@ import { fileURLToPath } from 'node:url'
 
 // not new URL('.', import.meta.url): Vite (vitest) rewrites that pattern as an asset URL
 const HERE = `${dirname(fileURLToPath(import.meta.url))}/`
+
+export function loadStanding(file = `${HERE}corrections.json`) {
+  return JSON.parse(readFileSync(file, 'utf8')).standing ?? []
+}
+
+/** Apply standing corrections to `index` (churches.json rows) and `shards` in place. */
+export function applyStanding(index, shards, list) {
+  const rows = new Map(index.map((r) => [r[0], r]))
+  const applied = []
+  const missing = []
+  for (const c of list) {
+    const row = rows.get(c.id)
+    const entry = row && shards[row[6]]?.[c.id]
+    if (!entry) {
+      missing.push(`${c.id} (not in the dataset)`)
+      continue
+    }
+    if (c.www) {
+      row[7] = c.www
+      entry.c = [['www', c.www], ...entry.c.filter(([type]) => type !== 'www')]
+      applied.push(`${c.id} www`)
+    }
+    if (c.days) {
+      if (!/^[1-7]+$/.test(c.days) || !Array.isArray(c.set) || !c.set.length)
+        throw new Error(`corrections: standing ${c.id}: days (digits 1–7) needs a non-empty set`)
+      const day = new RegExp(`[${c.days}]`, 'g')
+      entry.s = entry.s
+        .map((r) => (CONFESSION.test(r[4]) ? r : [r[0].replace(day, ''), ...r.slice(1)]))
+        .filter((r) => r[0])
+      for (const [time, type, note = '', lang = 'česky'] of c.set) entry.s.push([c.days, time, lang, 0, type, note])
+      applied.push(`${c.id} days ${c.days}`)
+    }
+  }
+  return { applied, missing }
+}
 
 export function loadCorrections(file = `${HERE}corrections.json`) {
   return expandCorrections(JSON.parse(readFileSync(file, 'utf8')).corrections)
@@ -140,16 +183,23 @@ export function applyCorrections(shards, corrections, today = new Date().toISOSt
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const dir = `${HERE}../public/data/services`
+  const out = `${HERE}../public/data`
+  const dir = `${out}/services`
   const shards = {}
   for (const f of readdirSync(dir)) if (f.endsWith('.json')) shards[f.slice(0, -5)] = JSON.parse(readFileSync(`${dir}/${f}`, 'utf8'))
+  const index = JSON.parse(readFileSync(`${out}/churches.json`, 'utf8'))
   const before = Object.fromEntries(Object.entries(shards).map(([cell, data]) => [cell, JSON.stringify(data)]))
+  const indexBefore = JSON.stringify(index)
+  const standing = applyStanding(index, shards, loadStanding())
   const { applied, missing, confirmed } = applyCorrections(shards, loadCorrections())
+  missing.push(...standing.missing)
   if (missing.length) console.error(`corrections: not applied: ${missing.join('; ')}`)
+  if (JSON.stringify(index) !== indexBefore) writeFileSync(`${out}/churches.json`, JSON.stringify(index))
   for (const [cell, data] of Object.entries(shards)) {
     const text = JSON.stringify(data)
     if (text !== before[cell]) writeFileSync(`${dir}/${cell}.json`, text)
   }
   if (confirmed.length) console.log(`corrections: ${confirmed.length} confirmed by a weekly row already (no dated copy)`)
+  console.log(`corrections: standing ${standing.applied.length}: ${standing.applied.join('; ')}`)
   console.log(`corrections: ${applied.length} change(s)${applied.length ? ': ' + applied.join('; ') : ''}`)
 }

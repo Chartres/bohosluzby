@@ -4,7 +4,7 @@
 import { vi } from 'vitest'
 vi.mock('./lib/supabase', () => ({ supabase: null }))
 vi.mock('./analytics', () => ({ track: vi.fn(), conversion: vi.fn(), feedback: vi.fn(), logError: vi.fn() }))
-import { act, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import App from './App'
 import { track } from './analytics'
 import type { IndexRow } from './domain/data'
@@ -73,4 +73,15 @@ it('page_view fires once per load: not again on a resume or a minute tick', asyn
   await act(() => vi.advanceTimersByTimeAsync(2 * 60_000))
   const pageViews = vi.mocked(track).mock.calls.filter(([e]) => e === 'page_view')
   expect(pageViews).toHaveLength(1)
+})
+
+it('feedback sent from a church page names the church, so a schedule correction is attributable', async () => {
+  const { feedback } = await import('./analytics')
+  window.history.replaceState(null, '', '/kostel/1/')
+  render(<App />)
+  await screen.findByRole('heading', { name: /Salvátora/ })
+  fireEvent.click(screen.getByRole('button', { name: /Napište nám/ }))
+  fireEvent.change(screen.getByRole('textbox'), { target: { value: 'neděle v 10:00' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Odeslat' }))
+  expect(feedback).toHaveBeenCalledWith({ sean_ellis: undefined, text: '[footer kostel:1] neděle v 10:00' })
 })

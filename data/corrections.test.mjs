@@ -6,7 +6,8 @@ import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { applyCorrections, exceptDate, expandCorrections, loadCorrections } from './corrections.mjs'
+import { applyCorrections, applyStanding, exceptDate, expandCorrections, loadCorrections, loadStanding } from './corrections.mjs'
+import { normUrls } from './extract.mjs'
 import { servicesOn } from '../src/domain/feast.ts'
 
 const entry = () => ({
@@ -112,13 +113,78 @@ describe('applyCorrections', () => {
 // not new URL(…, import.meta.url): Vite rewrites that pattern as an asset URL
 const DATA = `${dirname(dirname(fileURLToPath(import.meta.url)))}/public/data`
 
+describe('applyStanding', () => {
+  // Stará Bělá (feedback #34): the registry's Sunday 10:00 is two years old; the parish's own
+  // notices say 7:30 and 9:00 every Sunday since September
+  const index = () => [['a', 'k', 't', 0, 0, 0, 'c', '']]
+  const shards = () => ({ c: { a: { u: '2024-04-15', p: '', pa: '', c: [['email', 'f@f.cz']], s: [
+    ['7', '10:00', '', 0, '', 'kromě 1. 11. 2026'], ['67', '18:00', '', 0, '', ''], ['7', '09:30', '', 0, 'zpověď', ''], ['1', '06:55', '', 0, '', ''],
+  ] } } })
+  const fix = { id: 'a', days: '7', set: [['07:30', 'mše sv.'], ['09:00', 'mše sv.']] }
+
+  it("replaces the registry's rows on those days, keeps the other days of a shared row and confession", () => {
+    const sh = shards()
+    applyStanding(index(), sh, [fix])
+    expect(sh.c.a.s).toEqual([
+      ['6', '18:00', '', 0, '', ''], ['7', '09:30', '', 0, 'zpověď', ''], ['1', '06:55', '', 0, '', ''],
+      ['7', '07:30', 'česky', 0, 'mše sv.', ''], ['7', '09:00', 'česky', 0, 'mše sv.', ''],
+    ])
+    expect(servicesOn(sh.c.a, '2026-12-13').filter((s) => s.type !== 'zpověď').map((s) => s.time)).toEqual(['07:30', '09:00'])
+  })
+  it('is idempotent', () => {
+    const sh = shards()
+    applyStanding(index(), sh, [fix])
+    const once = JSON.stringify(sh)
+    applyStanding(index(), sh, [fix])
+    expect(JSON.stringify(sh)).toBe(once)
+  })
+  it('sets a website the registry lacks on the index row and the contacts (Emauzy, feedback #35)', () => {
+    const ix = index(), sh = shards()
+    const r = applyStanding(ix, sh, [{ id: 'a', www: 'https://opatstvi-emauzy.cz/bohosluzby/' }, { id: 'zz', www: 'https://x.cz' }])
+    expect(ix[0][7]).toBe('https://opatstvi-emauzy.cz/bohosluzby/')
+    expect(sh.c.a.c).toEqual([['www', 'https://opatstvi-emauzy.cz/bohosluzby/'], ['email', 'f@f.cz']])
+    expect(r.missing).toEqual(['zz (not in the dataset)'])
+  })
+})
+
+describe('normUrls', () => {
+  it('keeps every site a registry field lists, so a dead first one can give way to the next', () => {
+    expect(normUrls('http://www.farnostbrod.cz, https://www.farnostcbrod.cz')).toEqual(['http://www.farnostbrod.cz', 'https://www.farnostcbrod.cz'])
+    expect(normUrls('http:\\\\www.a.cz; http:/b.cz nonsense')).toEqual(['http://www.a.cz', 'http://b.cz'])
+    expect(normUrls(null)).toEqual([])
+  })
+})
+
+describe('the committed data carries every standing correction', () => {
+  const DATA = `${dirname(dirname(fileURLToPath(import.meta.url)))}/public/data`
+  const index = JSON.parse(readFileSync(`${DATA}/churches.json`, 'utf8'))
+  for (const c of loadStanding()) {
+    it(`${c.id} (${c.church})`, () => {
+      expect(c.source, 'every correction names its source').toMatch(/^https?:\/\//)
+      const row = index.find((r) => r[0] === c.id)
+      expect(row).toBeTruthy()
+      const e = JSON.parse(readFileSync(`${DATA}/services/${row[6]}.json`, 'utf8'))[c.id]
+      if (c.www) expect(row[7]).toBe(c.www)
+      if (c.days)
+        for (const d of c.days) {
+          const rows = e.s.filter((r) => r[0].includes(d) && !/zpov/i.test(r[4])).map((r) => r[1])
+          expect(rows.sort()).toEqual(c.set.map(([t]) => t).sort())
+        }
+    })
+  }
+})
+
 describe('the committed data carries every correction', () => {
   const index = JSON.parse(readFileSync(`${DATA}/churches.json`, 'utf8'))
   const cellOf = new Map(index.map((r) => [r[0], r[6]]))
   const shard = (cell) => JSON.parse(readFileSync(`${DATA}/services/${cell}.json`, 'utf8'))
   const toMin = (t) => +t.slice(0, 2) * 60 + +t.slice(3, 5)
   it('the log parses', () => expect(Array.isArray(loadCorrections())).toBe(true))
-  for (const c of loadCorrections()) {
+  // the transform skips corrections dated before its run (applyCorrections), so a fresh
+  // refresh no longer carries last month's; check what was due when the data was built
+  // (the 3 Nov and 4 Dec refreshes failed here on the 2 Nov rows)
+  const built = JSON.parse(readFileSync(`${DATA}/version.json`, 'utf8')).generated
+  for (const c of loadCorrections().filter((c) => c.date >= built)) {
     it(`${c.id} ${c.date} (${c.church})`, () => {
       expect(c.source, 'every correction names its source').toMatch(/^https?:\/\//)
       const e = shard(cellOf.get(c.id))[c.id]

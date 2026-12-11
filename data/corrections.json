@@ -1,5 +1,5 @@
 {
- "about": "Sourced hand corrections on top of the ČBK registry for Všech svatých / Dušičky 2026 — each from the parish's own 2026 announcement (ohlášky, bulletin, parish or diocese calendar), checked 2026-10-29. Format and how it is applied: data/corrections.mjs. Times not published by a parish are never invented here. Advent 2026: roráty from the parishes' own Advent notices (docs/RORATY-PASS.md), range records expanded by data/corrections.mjs.",
+ "about": "Sourced hand corrections on top of the ČBK registry for Všech svatých / Dušičky 2026 — each from the parish's own 2026 announcement (ohlášky, bulletin, parish or diocese calendar), checked 2026-10-29. Format and how it is applied: data/corrections.mjs. Times not published by a parish are never invented here. Advent 2026: roráty from the parishes' own Advent notices (docs/RORATY-PASS.md), range records expanded by data/corrections.mjs. Standing corrections (\"standing\"): a parish's regular schedule or website where the registry is out of date, each from the parish's own page; see data/corrections.mjs.",
  "corrections": [
   {
    "id": "8000366182975",
@@ -2822,6 +2822,86 @@
    "quote": "V adventní době zveme do našeho kostela na roráty od pondělí do soboty v 8 hodin.",
    "checked": "2026-12-01",
    "reviewed": "2026-12-01"
+  }
+ ],
+ "standing": [
+  {
+   "id": "5000261589548",
+   "church": "farní kostel sv. Jana Nepomuckého",
+   "town": "Stará Bělá, Ostrava",
+   "days": "7",
+   "set": [
+    [
+     "07:30",
+     "mše sv."
+    ],
+    [
+     "09:00",
+     "mše sv."
+    ]
+   ],
+   "registry": "neděle 10:00 (aktualizace 15. 4. 2024)",
+   "source": "https://www.farnost-starabela.cz/wp-content/uploads/2026/12/3.ne_.-adv.pdf",
+   "source_date": "Pořad bohoslužeb 13.–20. 12. 2026; the same Sunday times in the notices of 6. 9., 4. 10., 15. 11. and 6. 12. 2026",
+   "quote": "NE 13.12. 07.30 … 08.45 KRMELÍN … 09.00 Za farníky … 10.00 PROSKOVICE",
+   "via": "feedback #34, 9 Dec 2026",
+   "checked": "2026-12-11"
+  },
+  {
+   "id": "50002444748344",
+   "church": "filiální kostel sv. Jana a Pavla",
+   "town": "Krmelín",
+   "days": "7",
+   "set": [
+    [
+     "08:45",
+     "mše sv."
+    ]
+   ],
+   "registry": "neděle 8:30 (aktualizace 15. 4. 2024)",
+   "source": "https://www.farnost-starabela.cz/wp-content/uploads/2026/12/3.ne_.-adv.pdf",
+   "source_date": "Pořad bohoslužeb 13.–20. 12. 2026; the same Sunday times in the notices of 6. 9., 4. 10., 15. 11. and 6. 12. 2026",
+   "quote": "NE 13.12. 07.30 … 08.45 KRMELÍN … 09.00 Za farníky … 10.00 PROSKOVICE",
+   "via": "feedback #34, 9 Dec 2026",
+   "checked": "2026-12-11"
+  },
+  {
+   "id": "50003420284960",
+   "church": "kaple sv. Floriána",
+   "town": "Proskovice, Ostrava",
+   "days": "7",
+   "set": [
+    [
+     "10:00",
+     "mše sv."
+    ]
+   ],
+   "registry": "neděle 11:15 (aktualizace 15. 4. 2024)",
+   "source": "https://www.farnost-starabela.cz/wp-content/uploads/2026/12/3.ne_.-adv.pdf",
+   "source_date": "Pořad bohoslužeb 13.–20. 12. 2026; the same Sunday times in the notices of 6. 9., 4. 10., 15. 11. and 6. 12. 2026",
+   "quote": "NE 13.12. 07.30 … 08.45 KRMELÍN … 09.00 Za farníky … 10.00 PROSKOVICE",
+   "via": "feedback #34, 9 Dec 2026",
+   "checked": "2026-12-11"
+  },
+  {
+   "id": "1000878",
+   "church": "opatský kostel Panny Marie a sv. Jeronýma (Emauzy)",
+   "town": "Praha 2",
+   "www": "https://opatstvi-emauzy.cz/bohosluzby/",
+   "source": "https://opatstvi-emauzy.cz/bohosluzby/",
+   "quote": "Opatský kostel Panny Marie a sv. Jeronýma … Mše svatá denně v 10.00",
+   "via": "feedback #35, 11 Dec 2026",
+   "checked": "2026-12-11"
+  },
+  {
+   "id": "1000879",
+   "church": "klášterní kostel sv. Kosmy a Damiána",
+   "town": "Praha 2",
+   "www": "https://opatstvi-emauzy.cz/bohosluzby/",
+   "source": "https://opatstvi-emauzy.cz/bohosluzby/",
+   "quote": "Klášterní kostel sv. Kosmy a Damiána · Svatá liturgie – neděle 9.00 česky …",
+   "via": "feedback #35, 11 Dec 2026 (same page)",
+   "checked": "2026-12-11"
   }
  ]
 }

@@ -27,3 +27,4 @@ ios/App/fastlane/README.md
 
 # agent tool state
 .omc/
+.tmp/
