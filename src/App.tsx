@@ -1245,7 +1245,8 @@ export default function App() {
             {t('footer_offline')}
           </p>
         )}
-        <FeedbackCard />
+        {/* on a church page the note names it: "[footer kostel:<id>] …" (feedback #34 named none) */}
+        <FeedbackCard context={route.view === 'church' ? `footer kostel:${route.id}` : 'footer'} />
         <p className="mt-1">
           <span className="font-semibold" style={{ color: 'var(--season)' }}>
             {t(`season_${season.season}`)}

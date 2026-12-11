@@ -5,6 +5,19 @@ The web app deploys continuously from `main` (bohosluzby.dravec.org). Store vers
 Format: what a user notices first, then what an agent needs to know.
 
 ## Unreleased (web: live · iOS/Android: next store build)
+- **Stará Bělá, Krmelín and Proskovice (Ostrava) show this year's Sunday times:** 7:30 and
+  9:00, 8:45, 10:00, from the parish's own weekly notices (the registry's were from 2024).
+  Feedback #34. New `standing` list in `data/corrections.json`: a regular weekly schedule or a
+  website from the parish's own page, applied before the dated corrections and kept across
+  refreshes.
+- **Emauzy has a website link** (opatstvi-emauzy.cz/bohosluzby/, also on sv. Kosma a Damián).
+  Feedback #35. When the registry lists several sites for a church, the next live one now
+  replaces a dead first one (`normUrls` + `linkcheck-www.mjs` `dropDead`); 26 churches had
+  lost a live link that way.
+- **Registry refresh works again:** the 3 Nov and 4 Dec runs died on the test that checked
+  corrections dated before the run, which the transform skips on purpose. The test now checks
+  what was due when the data was built.
+- **Feedback sent from a church page names the church:** `[footer kostel:<id>] …`.
 - **On a phone, picking a day, time, distance or language closes the filter sheet** and the
   list shows the result at once. The on/off filters (jen mše, bezbariérové, řeckokatolické)
   still combine and close with hotovo. (Pavol, 2026-12-08)

@@ -23,7 +23,7 @@
 import { mkdirSync, readFileSync, writeFileSync, existsSync, readdirSync, statSync, rmSync } from 'node:fs'
 import { dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { applyCorrections, loadCorrections } from './corrections.mjs'
+import { applyCorrections, applyStanding, loadCorrections, loadStanding } from './corrections.mjs'
 
 // not new URL('..', import.meta.url): Vite (vitest) rewrites that pattern as an asset URL
 const root = `${dirname(dirname(fileURLToPath(import.meta.url)))}/`
@@ -157,16 +157,19 @@ const cellOf = (lat, lng) => `${Math.floor(lat)}-${Math.floor(lng)}`
 
 // The parish www lives on institution.www (6 564 of 8 099 details); the
 // contacts[] endpoint field carries it for only 15. Repair the registry's
-// typo'd protocols ("http:\\www…", "http:/www…"), keep only the first URL
-// when the field lists several ("http://a, http://b"), and drop anything
-// that still isn't an absolute http(s) URL.
-function normUrl(raw) {
-  const url = (raw ?? '')
+// typo'd protocols ("http:\\www…", "http:/www…"), split a field that lists
+// several ("http://a, http://b") and drop anything that still isn't an
+// absolute http(s) URL. The first is the church's link; every one goes to the
+// shard contacts, so when scripts/linkcheck-www.mjs drops a dead first URL the
+// next live one takes its place (26 churches had lost a live link that way, Dec 2026).
+export function normUrls(raw) {
+  return (raw ?? '')
     .trim()
-    .replace(/^(https?):[\\/]+/i, '$1://')
-    .split(/[,;\s]+/)[0]
-  return /^https?:\/\//i.test(url) ? url : ''
+    .split(/[,;\s]+/)
+    .map((u) => u.replace(/^(https?):[\\/]+/i, '$1://'))
+    .filter((u) => /^https?:\/\//i.test(u))
 }
+const normUrl = (raw) => normUrls(raw)[0] ?? ''
 
 function svcRow(r) {
   return [
@@ -222,8 +225,8 @@ function transform() {
     const name = inst.institution_name ?? inst.name ?? ''
     const city = inst.city ?? ''
     const cell = cellOf(lat, lng)
-    const www =
-      normUrl(inst.www) || normUrl((d.contacts ?? []).find((c) => c.type === 'www')?.contact)
+    const wwws = normUrls(inst.www)
+    const www = wwws[0] || normUrl((d.contacts ?? []).find((c) => c.type === 'www')?.contact)
     index.push([id, name, city, lat, lng, inst.barrier_free === '1' ? 1 : 0, cell, www])
     const entry = {
       u: (inst.updated_at ?? '').slice(0, 10), // source "aktualizace" date
@@ -237,12 +240,14 @@ function transform() {
     }
     // the detail page's Farnost section reads the shard contacts — surface the
     // institution www there too when contacts[] doesn't carry it
-    if (www && !entry.c.some(([type]) => type === 'www')) entry.c.unshift(['www', www])
+    if (www && !entry.c.some(([type]) => type === 'www')) entry.c.unshift(...wwws.map((u) => ['www', u]))
     if (extra.length) entry.x = extra.map((r) => [r.datum.slice(0, 10), ...svcRow(r).slice(1)])
     ;(shards[cell] ??= {})[id] = entry
   }
 
   // sourced hand corrections (data/corrections.json) — survive every refresh
+  const standing = applyStanding(index, shards, loadStanding())
+  if (standing.missing.length) process.stderr.write(`corrections: standing not applied: ${standing.missing.join('; ')}\n`)
   const fixes = applyCorrections(shards, loadCorrections())
   if (fixes.missing.length) process.stderr.write(`corrections: not applied: ${fixes.missing.join('; ')}\n`)
   process.stderr.write(`corrections: ${fixes.applied.length} change(s)\n`)

@@ -102,6 +102,29 @@ function main() {
   return { churches, shards, urls: [...urls] }
 }
 
+/** Drop dead URLs from the index and the shard contacts, in place. A church whose
+ * link died takes the next www its contacts still list (a registry field with
+ * several sites, data/extract.mjs normUrls). */
+export function dropDead(churches, shards, dropSet) {
+  const entries = new Map()
+  let shardChanged = 0
+  for (const shard of shards.values())
+    for (const [id, entry] of Object.entries(shard)) {
+      entries.set(id, entry)
+      if (!entry.c) continue
+      const before = entry.c.length
+      entry.c = entry.c.filter(([type, value]) => !(type === 'www' && dropSet.has(value)))
+      if (entry.c.length !== before) shardChanged++
+    }
+  let indexChanged = 0
+  for (const row of churches)
+    if (row[7] && dropSet.has(row[7])) {
+      row[7] = entries.get(row[0])?.c?.find(([type]) => type === 'www')?.[1] ?? ''
+      indexChanged++
+    }
+  return { indexChanged, shardChanged }
+}
+
 async function run() {
   const { churches, shards, urls } = main()
   process.stderr.write(`linkcheck-www: checking ${urls.length} unique URLs (concurrency ${CONCURRENCY})...\n`)
@@ -111,17 +134,7 @@ async function run() {
   const inconclusive = urls.filter((u) => !results.get(u).drop && results.get(u).rounds.length > 1)
   const dropSet = new Set(dropped)
 
-  let indexChanged = 0
-  for (const row of churches) if (row[7] && dropSet.has(row[7])) (row[7] = ''), indexChanged++
-
-  let shardChanged = 0
-  for (const shard of shards.values())
-    for (const entry of Object.values(shard)) {
-      if (!entry.c) continue
-      const before = entry.c.length
-      entry.c = entry.c.filter(([type, value]) => !(type === 'www' && dropSet.has(value)))
-      if (entry.c.length !== before) shardChanged++
-    }
+  const { indexChanged, shardChanged } = dropDead(churches, shards, dropSet)
 
   const describe = (r) => `${r.kind}${r.status ? ' ' + r.status : ''}`
   const describeRounds = (u) => results.get(u).rounds.map((r, i) => `round${i + 1}: ${describe(r)}`).join(', ')
