@@ -23,41 +23,6 @@ Konkrétní ručně ověřené nesrovnalosti (kostel, co uvádí rejstřík, co 
 
 2009: 167 · 2010: 110 · 2011: 333 · 2012: 42 · 2013: 15 · 2014: 5 · 2015: 49 · 2016: 425 · 2017: 24 · 2018: 31 · 2019: 316 · 2020: 39 · 2021: 62 · 2022: 37 · 2023: 191 · 2024: 497 · 2025: 606 · 2026: 1051
 
-## Farnosti s nejvíce neaktuálními kostely
-
-| Farnost | Kostelů s pořadem starším 18 měsíců |
-| --- | --- |
-| Římskokatolická farnost Kolín | 16 |
-| Římskokatolická farnost Říčany u Prahy | 15 |
-| Římskokatolická farnost Roudnice nad Labem | 13 |
-| Římskokatolická farnost Beroun | 12 |
-| Římskokatolická farnost Český Brod | 11 |
-| Římskokatolická farnost Hořovice | 11 |
-| Římskokatolická farnost Tachov | 11 |
-| Římskokatolická farnost Hrádek | 10 |
-| Římskokatolická farnost Klatovy | 10 |
-| Římskokatolická farnost Svojanov | 10 |
-| Římskokatolická farnost Kralupy nad Vltavou | 9 |
-| Římskokatolická farnost Poříčí nad Sázavou | 9 |
-| Římskokatolická farnost Roztoky u Prahy | 9 |
-| Římskokatolická farnost Sedlčany | 9 |
-| Římskokatolická farnost Žebrák | 9 |
-| Římskokatolická farnost Bystré u Poličky | 8 |
-| Římskokatolická farnost Městec Králové | 8 |
-| Římskokatolická farnost Uhlířské Janovice | 8 |
-| Římskokatolická farnost Votice | 8 |
-| Římskokatolická farnost Zbiroh | 8 |
-| Římskokatolická farnost - děkanství Jirkov | 7 |
-| Římskokatolická farnost - děkanství Turnov | 7 |
-| Římskokatolická farnost - děkanství u Všech Svatých Litoměřice | 7 |
-| Římskokatolická farnost Kralovice | 7 |
-| Římskokatolická farnost Kraslice | 7 |
-| Římskokatolická farnost Křečovice | 7 |
-| Římskokatolická farnost Mnichovice | 7 |
-| Římskokatolická farnost Nové Strašecí | 7 |
-| Římskokatolická farnost Odolena Voda | 7 |
-| Římskokatolická farnost Přibyslav | 7 |
-
 Úplný seznam (kostel, obec, farnost, datum poslední aktualizace, odkaz) je v
 `docs/registry-quality-stale.csv`.
 

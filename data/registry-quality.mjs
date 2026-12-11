@@ -71,12 +71,6 @@ Konkrétní ručně ověřené nesrovnalosti (kostel, co uvádí rejstřík, co 
 
 ${Object.entries(r.byYear).sort().map(([y, n]) => `${y}: ${n}`).join(' · ')}
 
-## Farnosti s nejvíce neaktuálními kostely
-
-| Farnost | Kostelů s pořadem starším ${STALE_MONTHS} měsíců |
-| --- | --- |
-${r.parishes.slice(0, 30).map((p) => `| ${p.parish} | ${p.churches} |`).join('\n')}
-
 Úplný seznam (kostel, obec, farnost, datum poslední aktualizace, odkaz) je v
 \`docs/registry-quality-stale.csv\`.
 
