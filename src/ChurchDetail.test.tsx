@@ -88,6 +88,24 @@ const SHARD = {
     c: [],
     s: [['1', '18:00', 'česky', 0, 'mše sv.', 'zimní čas, kromě 2. 11. 2026']],
   },
+  // church "10": Sunday times from the parish's notices, the rest from a 2024 registry entry
+  '10': {
+    u: '2024-04-15',
+    p: '',
+    pa: '',
+    c: [],
+    s: [['7', '07:30', 'česky', 0, 'mše sv.', ''], ['3', '18:00', 'česky', 0, 'mše sv.', '']],
+    f: ['7', '2026-12-11', 'https://f.cz/o.pdf'],
+  },
+  // church "11": the whole week from the parish page (Emauzy), registry entry from 2019
+  '11': {
+    u: '2019-04-03',
+    p: '',
+    pa: '',
+    c: [],
+    s: [['7', '09:00', 'česky', 1, 'sv. liturgie', '']],
+    f: ['1234567', '2026-12-12', 'https://opatstvi-emauzy.cz/bohosluzby/'],
+  },
 }
 
 // Church "1"/"5" have a photo entry; "8" has one without a credit; "2"/"3"/"4" none.
@@ -424,5 +442,21 @@ describe('1 + 2 November block', () => {
     render(<ChurchDetail church={church('2', '50-14')} onBack={() => {}} />)
     await screen.findByRole('region', { name: 'Pořad bohoslužeb' })
     expect(screen.queryByRole('region', { name: '1. a 2. listopadu' })).toBeNull()
+  })
+})
+
+// Feedback 11 Dec: the source line named only the registry, though the Sunday times came from the parish
+describe('source line', () => {
+  it('Sunday corrected from the parish: says so, the rest from the registry', async () => {
+    render(<ChurchDetail church={church('10', '50-14')} onBack={() => {}} />)
+    expect(
+      await screen.findByText('Nedělní časy podle stránek farnosti, ověřeno 11. 12. 2026; ostatní z rejstříku ČBK, naposledy ověřeno 15. 4. 2024'),
+    ).toBeInTheDocument()
+  })
+  it('the whole week from the parish: no registry date, no stale warning', async () => {
+    render(<ChurchDetail church={church('11', '50-14')} onBack={() => {}} />)
+    expect(await screen.findByText('Časy podle stránek farnosti, ověřeno 12. 12. 2026')).toBeInTheDocument()
+    expect(screen.queryByText(/rejstříku/)).toBeNull()
+    expect(screen.queryByText(/Rozpis byl naposledy ověřen/)).toBeNull()
   })
 })

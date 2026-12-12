@@ -145,6 +145,22 @@ describe('applyStanding', () => {
     expect(sh.c.a.c).toEqual([['www', 'https://opatstvi-emauzy.cz/bohosluzby/'], ['email', 'f@f.cz']])
     expect(r.missing).toEqual(['zz (not in the dataset)'])
   })
+  it('marks the entry with the days the parish page covers, its check date and source (f), for the source line', () => {
+    const sh = shards()
+    applyStanding(index(), sh, [{ ...fix, checked: '2026-12-11', source: 'https://f.cz/ohlasky.pdf' }])
+    expect(sh.c.a.f).toEqual(['7', '2026-12-11', 'https://f.cz/ohlasky.pdf'])
+  })
+  // Emauzy (feedback 11 Dec): the parish page gives the whole week, Greek-Catholic liturgies included
+  it('week replaces every weekly row but confession with the parish’s own, rite and language kept', () => {
+    const sh = shards()
+    const week = [['1234567', '10:00', 'česky', 0, 'mše sv.', ''], ['7', '07:45', 'ukrajinsky', 1, 'sv. liturgie', '']]
+    applyStanding(index(), sh, [{ id: 'a', week, checked: '2026-12-11', source: 'https://opatstvi-emauzy.cz/bohosluzby/' }])
+    expect(sh.c.a.s).toEqual([['7', '09:30', '', 0, 'zpověď', ''], ...week])
+    expect(sh.c.a.f).toEqual(['1234567', '2026-12-11', 'https://opatstvi-emauzy.cz/bohosluzby/'])
+    const once = JSON.stringify(sh)
+    applyStanding(index(), sh, [{ id: 'a', week, checked: '2026-12-11', source: 'https://opatstvi-emauzy.cz/bohosluzby/' }])
+    expect(JSON.stringify(sh)).toBe(once)
+  })
 })
 
 describe('normUrls', () => {
@@ -165,6 +181,8 @@ describe('the committed data carries every standing correction', () => {
       expect(row).toBeTruthy()
       const e = JSON.parse(readFileSync(`${DATA}/services/${row[6]}.json`, 'utf8'))[c.id]
       if (c.www) expect(row[7]).toBe(c.www)
+      if (c.week) expect(e.s.filter((r) => !/zpov/i.test(r[4]))).toEqual(c.week)
+      if (c.days || c.week) expect(e.f?.[1]).toBe(c.checked)
       if (c.days)
         for (const d of c.days) {
           const rows = e.s.filter((r) => r[0].includes(d) && !/zpov/i.test(r[4])).map((r) => r[1])

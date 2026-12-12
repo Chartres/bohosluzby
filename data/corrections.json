@@ -2889,9 +2889,36 @@
    "town": "Praha 2",
    "www": "https://opatstvi-emauzy.cz/bohosluzby/",
    "source": "https://opatstvi-emauzy.cz/bohosluzby/",
-   "quote": "Opatský kostel Panny Marie a sv. Jeronýma … Mše svatá denně v 10.00",
-   "via": "feedback #35, 11 Dec 2026",
-   "checked": "2026-12-11"
+   "quote": "Opatský kostel Panny Marie a sv. Jeronýma … Mše svatá denně v 10.00 … Neděle (opatský kostel Panny Marie) v 7.45 a v 11:00 sv. liturgie ukrajinsky · Bohoslužby zajišťuje Řeckokatolická farnost u sv. Klimenta v Praze",
+   "via": "feedback #35, 11 Dec 2026; Sunday liturgies: feedback 11 Dec 2026 evening",
+   "checked": "2026-12-12",
+   "week": [
+    [
+     "1234567",
+     "10:00",
+     "česky",
+     0,
+     "mše sv.",
+     ""
+    ],
+    [
+     "7",
+     "07:45",
+     "ukrajinsky",
+     1,
+     "sv. liturgie",
+     ""
+    ],
+    [
+     "7",
+     "11:00",
+     "ukrajinsky",
+     1,
+     "sv. liturgie",
+     ""
+    ]
+   ],
+   "registry": "denně 10:00, nic řeckokatolického (aktualizace 19. 6. 2023)"
   },
   {
    "id": "1000879",
@@ -2899,9 +2926,36 @@
    "town": "Praha 2",
    "www": "https://opatstvi-emauzy.cz/bohosluzby/",
    "source": "https://opatstvi-emauzy.cz/bohosluzby/",
-   "quote": "Klášterní kostel sv. Kosmy a Damiána · Svatá liturgie – neděle 9.00 česky …",
-   "via": "feedback #35, 11 Dec 2026 (same page)",
-   "checked": "2026-12-11"
+   "quote": "Klášterní kostel sv. Kosmy a Damiána · Svatá liturgie – neděle 9.00 česky, čtvrtek 17.00 česky, pátek 18.00 ukrajinsky",
+   "via": "feedback #35, 11 Dec 2026 (same page); times: feedback 11 Dec 2026 evening",
+   "checked": "2026-12-12",
+   "week": [
+    [
+     "7",
+     "09:00",
+     "česky",
+     1,
+     "sv. liturgie",
+     ""
+    ],
+    [
+     "4",
+     "17:00",
+     "česky",
+     1,
+     "sv. liturgie",
+     ""
+    ],
+    [
+     "5",
+     "18:00",
+     "ukrajinsky",
+     1,
+     "sv. liturgie",
+     ""
+    ]
+   ],
+   "registry": "neděle 8:00 církevněslovansky + 12:00, út+čt 17:00, pá 18:00 (aktualizace 3. 4. 2019)"
   }
  ]
 }
