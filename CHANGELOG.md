@@ -5,6 +5,17 @@ The web app deploys continuously from `main` (bohosluzby.dravec.org). Store vers
 Format: what a user notices first, then what an agent needs to know.
 
 ## Unreleased (web: live · iOS/Android: next store build)
+- **Emauzy lists the Ukrainian Greek-Catholic liturgies:** Sunday 7:45 and 11:00 in the abbey
+  church, and sv. Kosma a Damián shows Sunday 9:00 (not 8:00 and 12:00 from 2019), Thursday
+  17:00 and Friday 18:00, all from opatstvi-emauzy.cz/bohosluzby/. New standing `week` field:
+  the parish's whole weekly schedule in shard row form, rite and language included.
+- **A corrected church says where its times come from:** "Nedělní časy podle stránek farnosti,
+  ověřeno 11. 12. 2026; ostatní z rejstříku ČBK, …" on the detail and the prerendered page.
+  Standing corrections mark the shard entry `f: [days, checked, source]`; when they cover the
+  whole week the registry date is dropped and is no stale warning.
+- **The feedback card says what happens:** "Opravu rozpisu ověříme na stránkách farnosti a
+  zapracujeme do aplikace." It used to promise forwarding to the parish and the registry,
+  which nothing did.
 - **Stará Bělá, Krmelín and Proskovice (Ostrava) show this year's Sunday times:** 7:30 and
   9:00, 8:45, 10:00, from the parish's own weekly notices (the registry's were from 2024).
   Feedback #34. New `standing` list in `data/corrections.json`: a regular weekly schedule or a

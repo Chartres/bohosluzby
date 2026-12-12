@@ -28,6 +28,11 @@
 //   days + set: the registry's weekly rows on those days (registry digits) are replaced
 //         by `set`, ["HH:MM", type, note?, lang?]; a row that also runs on other days
 //         keeps those. Applied before the dated corrections, so those still apply on top.
+//   week: the parish's whole weekly schedule in shard row form [days, time, lang, greek, type, note]
+//         (greek 1 = Greek-Catholic rite); replaces every weekly row but confession (Emauzy:
+//         Ukrainian liturgies on Sunday, feedback 11 Dec 2026).
+// Either marks the entry f: [days the parish page covers, checked, source], so the detail
+// and the prerendered page say which times come from the parish (src/domain/churchPage.ts).
 import { readFileSync, writeFileSync, readdirSync } from 'node:fs'
 import { parseNote } from '../src/domain/notes.ts'
 import { dirname } from 'node:path'
@@ -57,6 +62,11 @@ export function applyStanding(index, shards, list) {
       entry.c = [['www', c.www], ...entry.c.filter(([type]) => type !== 'www')]
       applied.push(`${c.id} www`)
     }
+    if (c.week) {
+      entry.s = [...entry.s.filter((r) => CONFESSION.test(r[4])), ...c.week.map((r) => [...r])]
+      mark(entry, '1234567', c)
+      applied.push(`${c.id} week`)
+    }
     if (c.days) {
       if (!/^[1-7]+$/.test(c.days) || !Array.isArray(c.set) || !c.set.length)
         throw new Error(`corrections: standing ${c.id}: days (digits 1–7) needs a non-empty set`)
@@ -65,10 +75,18 @@ export function applyStanding(index, shards, list) {
         .map((r) => (CONFESSION.test(r[4]) ? r : [r[0].replace(day, ''), ...r.slice(1)]))
         .filter((r) => r[0])
       for (const [time, type, note = '', lang = 'česky'] of c.set) entry.s.push([c.days, time, lang, 0, type, note])
+      mark(entry, c.days, c)
       applied.push(`${c.id} days ${c.days}`)
     }
   }
   return { applied, missing }
+}
+
+// two standing entries for one church: the union of their days, the later check
+function mark(entry, days, c) {
+  const [had = '', checked = '', source = ''] = entry.f ?? []
+  const all = [...new Set(had + days)].sort().join('')
+  entry.f = c.checked >= checked ? [all, c.checked, c.source] : [all, checked, source]
 }
 
 export function loadCorrections(file = `${HERE}corrections.json`) {

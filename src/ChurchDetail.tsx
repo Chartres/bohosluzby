@@ -31,7 +31,8 @@ import { creditLine } from './domain/photoCredit'
 import { MassVerbs, onDate } from './MassVerbs'
 import { feastWeek, servicesOnDate } from './domain/feastWeek'
 import { favoritesSnapshot, subscribeFavorites, toggleFavorite } from './lib/favorites'
-import { churchWitnessIntro, t, langLabel, staleWarning, type Key } from './i18n'
+import { churchWitnessIntro, lang, t, langLabel, staleWarning, type Key } from './i18n'
+import { parishTimes } from './domain/churchPage'
 
 // A church viewed within this window after a Mass started seeds the after-Mass
 // ledger — the "recent viewers" cohort (docs/PILGRIM-WITNESS-PLAN.md).
@@ -502,6 +503,7 @@ export function ChurchDetail({
   }, [svc, church])
 
   const extras = svc ? svc.extra.filter((x) => x.date >= pragueIsoDate(new Date())) : []
+  const parish = parishTimes(svc?.parishTimes, lang())
   const patron = patronOfChurch(church)
 
   // Confession coverage: the ~6 churches with a typed "svátost smíření" row PLUS
@@ -655,7 +657,7 @@ export function ChurchDetail({
           {/* a decade-stale entry buried in a footnote sent a real user to a
               mass that wasn't held — extreme staleness warns BEFORE the
               schedule, where the go/no-go decision is made */}
-          {svc.updated && isStale(svc.updated) && (
+          {svc.updated && !parish?.whole && isStale(svc.updated) && (
             <p className="mt-6 border-l-2 border-rubric pl-3 text-sm font-semibold text-rubric">
               {staleWarning(fmtDateCz(svc.updated))}
               {church.www && (
@@ -863,8 +865,10 @@ export function ChurchDetail({
           )}
 
           <p className="mt-8 text-xs text-ink-faded">
-            {t('data_source_note')}
-            {svc.updated && (
+            {parish
+              ? `${parish.text}${parish.whole ? '' : `; ${t('data_source_rest')}${svc.updated ? `, ${t('last_verified')} ${fmtDateCz(svc.updated)}` : ''}`}`
+              : t('data_source_note')}
+            {!parish && svc.updated && (
               <span className={isStale(svc.updated) ? 'text-rubric' : undefined}>
                 {`, ${t('last_verified')} ${fmtDateCz(svc.updated)}`}
               </span>

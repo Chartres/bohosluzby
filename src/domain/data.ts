@@ -46,6 +46,8 @@ export interface ChurchServices {
   confession: Service[]
   /** A note a parish notice gives a weekly Mass on one date (data/corrections.mjs `r`), e.g. roráty. */
   marks?: { date: string; time: string; note: string }[]
+  /** Weekly times a parish's own page gave: [days it covers, checked, source] (data/corrections.mjs `f`). */
+  parishTimes?: [days: string, checked: string, source: string]
 }
 
 
@@ -92,6 +94,7 @@ export function decodeShard(shard: Record<string, RawEntry>): Map<string, Church
           note,
         })),
       ...(e.r?.length ? { marks: e.r.map(([date, time, note]) => ({ date, time, note })) } : {}),
+      ...(e.f ? { parishTimes: e.f } : {}),
     })
   }
   return out

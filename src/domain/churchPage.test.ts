@@ -170,3 +170,34 @@ describe('cityItemList — /mesto/<slug>/ structured data', () => {
     expect(o.itemListElement[0]).toMatchObject({ position: 1, url: 'https://bohosluzby.dravec.org/kostel/7/' })
   })
 })
+
+// Feedback 11 Dec: a corrected church still said "Z rejstříku ČBK, aktualizace 15. 4. 2024"
+// though its Sunday times came from the parish (data/corrections.json standing → entry.f)
+describe('source line when the parish’s own page corrected the weekly times', () => {
+  it('Sunday only: the parish for Sunday, the registry for the rest', () => {
+    const p = churchPage({ church: CHURCH, entry: { ...ENTRY, f: ['7', '2026-12-11', 'https://f.cz/o.pdf'] }, today: TODAY })
+    expect(p.description).toContain('Nedělní časy podle stránek farnosti, ověřeno 11. 12. 2026; ostatní z rejstříku ČBK, aktualizace 1. 6. 2026.')
+    expect(p.body).toContain('Nedělní časy podle stránek farnosti, ověřeno 11. 12. 2026; ostatní údaje z rejstříku bohosluzby.cirkev.cz, aktualizace 1. 6. 2026.')
+  })
+  it('a long name drops the registry clause from the description rather than cut a date in half', () => {
+    const p = churchPage({
+      church: { ...CHURCH, name: 'farní kostel sv. Jana Nepomuckého, Stará Bělá', city: 'Ostrava' },
+      entry: { ...ENTRY, u: '2024-04-15', f: ['7', '2026-12-11', 'https://f.cz/o.pdf'] },
+      today: TODAY,
+    })
+    expect(p.description.length).toBeLessThanOrEqual(200)
+    expect(p.description).toMatch(/Nedělní časy podle stránek farnosti, ověřeno 11\. 12\. 2026\.$/)
+  })
+  it('the whole week: the parish alone, and a 2019 registry date is no stale warning', () => {
+    const p = churchPage({
+      church: CHURCH,
+      entry: { ...ENTRY, u: '2019-04-03', f: ['1234567', '2026-12-12', 'https://opatstvi-emauzy.cz/bohosluzby/'] },
+      today: '2026-12-12',
+    })
+    expect(p.description).toContain('. Časy podle stránek farnosti, ověřeno 12. 12. 2026.')
+    expect(p.description).not.toContain('rejstř')
+    expect(p.body).toContain('Časy podle stránek farnosti, ověřeno 12. 12. 2026.')
+    expect(p.body).not.toContain('rejstříku')
+    expect(p.body).not.toContain('naposledy ověřen')
+  })
+})

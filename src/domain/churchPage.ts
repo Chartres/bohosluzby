@@ -22,6 +22,8 @@ export interface RawEntry {
   x?: Row[]
   /** Roráty a parish notice confirms on a weekly row: [date, time, note] (data/corrections.mjs). */
   r?: [string, string, string][]
+  /** Weekly times a parish's own page gave (data/corrections.json standing): [days it covers, checked, source]. */
+  f?: [days: string, checked: string, source: string]
 }
 
 export interface PageChurch {
@@ -56,6 +58,32 @@ const DAY_NAME: Record<string, string> = {
   '7': 'neděle',
 }
 const EXTRAS_MAX = 10
+
+const DAY_ACC: Record<string, [cs: string, en: string]> = {
+  '1': ['pondělí', 'Monday'], '2': ['úterý', 'Tuesday'], '3': ['středu', 'Wednesday'], '4': ['čtvrtek', 'Thursday'],
+  '5': ['pátek', 'Friday'], '6': ['sobotu', 'Saturday'], '7': ['neděli', 'Sunday'],
+}
+
+/** "Nedělní časy podle stránek farnosti, ověřeno 11. 12. 2026" for an entry whose weekly
+ * times a parish's own page corrected (entry.f); `whole` when it covers every day, so
+ * the registry is no longer the source (nor its date a stale warning). */
+export function parishTimes(f: RawEntry['f'], lang: 'cs' | 'en' = 'cs'): { text: string; whole: boolean } | null {
+  if (!f) return null
+  const [days, checked] = f
+  const whole = days.length === 7
+  const i = lang === 'cs' ? 0 : 1
+  const names = [...days].map((d) => DAY_ACC[d][i])
+  const list = names.length > 1 ? `${names.slice(0, -1).join(', ')} ${lang === 'cs' ? 'a' : 'and'} ${names[names.length - 1]}` : names[0]
+  const lead = whole
+    ? (lang === 'cs' ? 'Časy' : 'Times')
+    : days === '7'
+      ? (lang === 'cs' ? 'Nedělní časy' : 'Sunday times')
+      : (lang === 'cs' ? `Časy na ${list}` : `Times for ${list}`)
+  const text = lang === 'cs'
+    ? `${lead} podle stránek farnosti, ověřeno ${dateCz(checked)}`
+    : `${lead} from the parish website, checked ${dateCz(checked)}`
+  return { text, whole }
+}
 
 const esc = (s: string) =>
   s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;')
@@ -102,16 +130,21 @@ export function churchPage(input: {
     .sort((a, b) => (a[0] + a[1]).localeCompare(b[0] + b[1]))
     .slice(0, EXTRAS_MAX)
   const updated = dateCz(entry?.u ?? '')
+  const parish = parishTimes(entry?.f)
 
   const placeInName = church.name.toLowerCase().includes(church.city.toLowerCase())
   const title = `${church.name}${placeInName || !church.city ? '' : ` (${church.city})`} — pořad bohoslužeb | Kam na mši`
 
   const sunday = [...new Set(regular.filter((r) => r[0].includes('7')).map((r) => r[1]))].sort()
-  const description = (
+  const head =
     `${church.name}${church.city && !placeInName ? `, ${church.city}` : ''}: pořad bohoslužeb` +
-    (sunday.length ? ` — neděle ${sunday.join(', ')}` : '') +
-    `. Z rejstříku ČBK${updated ? `, aktualizace ${updated}` : ''}.`
-  ).slice(0, 200)
+    (sunday.length ? ` — neděle ${sunday.join(', ')}` : '')
+  const registry = `${updated ? `, aktualizace ${updated}` : ''}.`
+  const full = parish?.whole
+    ? `${head}. ${parish.text}.`
+    : `${head}. ${parish ? `${parish.text}; ostatní z rejstříku ČBK` : 'Z rejstříku ČBK'}${registry}`
+  // a long name: drop the registry clause before cutting the parish's date in half
+  const description = (full.length > 200 && parish ? `${head}. ${parish.text}.` : full).slice(0, 200)
 
   const where = [church.city, entry?.p, entry?.pa].filter((s): s is string => Boolean(s?.trim()))
   const parts: string[] = [`<h1>${esc(church.name)}</h1>`]
@@ -132,11 +165,13 @@ export function churchPage(input: {
   if (confession.length) {
     parts.push('<h2>Svátost smíření</h2>', byDay(confession, (r) => r[1] + (r[5].trim() ? ` — ${r[5].trim()}` : '')))
   }
-  if (entry && isStale(entry.u, new Date(`${today}T12:00:00Z`))) {
+  if (entry && !parish?.whole && isStale(entry.u, new Date(`${today}T12:00:00Z`))) {
     parts.push(`<p><strong>Rozpis byl naposledy ověřen ${esc(updated)} — před cestou si ho ověřte u farnosti.</strong></p>`)
   }
   parts.push(
-    `<p>Údaje z rejstříku bohosluzby.cirkev.cz${updated ? `, aktualizace ${esc(updated)}` : ''}.` +
+    (parish?.whole
+      ? `<p>${esc(parish.text)}.`
+      : `<p>${parish ? `${esc(parish.text)}; ostatní údaje` : 'Údaje'} z rejstříku bohosluzby.cirkev.cz${updated ? `, aktualizace ${esc(updated)}` : ''}.`) +
       (church.www ? ` <a href="${esc(church.www)}">Web farnosti</a>.` : '') +
       '</p>',
     `<p>${city ? `<a href="${SITE_ORIGIN}/mesto/${esc(city.slug)}/">Bohoslužby ${esc(city.name)}</a> · ` : ''}` +

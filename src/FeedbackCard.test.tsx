@@ -29,17 +29,19 @@ describe('FeedbackCard', () => {
     expect(screen.getByText(/Díky/)).toBeVisible()
   })
 
-  it('tells the reader schedule corrections are forwarded to the parish/registry', async () => {
+  it('says what happens to a schedule correction: checked on the parish site, fixed in the app (feedback 11 Dec)', async () => {
+    // it used to promise forwarding to the parish and the registry; nothing forwards anything
     const user = userEvent.setup()
     render(<FeedbackCard />)
 
     await user.click(screen.getByRole('button', { name: /Napište nám/ }))
-    expect(screen.getByText(/farnosti/)).toBeVisible()
-    expect(screen.getByText(/evidenci/)).toBeVisible()
+    expect(screen.getByText(/ověříme na stránkách farnosti a zapracujeme do aplikace/)).toBeVisible()
+    expect(screen.queryByText(/evidenci|předáme|předáváme/)).toBeNull()
 
     await user.type(screen.getByRole('textbox'), 'chybí Brno-venkov')
     await user.click(screen.getByRole('button', { name: 'Odeslat' }))
-    expect(screen.getByText(/farnosti/)).toBeVisible()
+    expect(screen.getByText(/ověříme na stránkách farnosti a zapracujeme do aplikace/)).toBeVisible()
+    expect(screen.queryByText(/evidenci|předáme|předáváme/)).toBeNull()
   })
 
   it('a burst of clicks sends once (sweep F5)', async () => {
